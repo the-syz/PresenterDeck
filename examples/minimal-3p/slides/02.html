@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>最小可用演示 · 分步</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1220; color: #eaf0ff;
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
+  .slide { height: 100%; display: flex; flex-direction: column; justify-content: center;
+    padding: 0 12%; box-sizing: border-box; }
+  h2 { font-size: 64px; margin: 0 0 40px; }
+  .row { display: flex; gap: 24px; }
+  .card { flex: 1; background: #121c31; border: 1px solid #22314e; border-radius: 16px; padding: 28px;
+    opacity: .25; transform: translateY(8px); transition: opacity .35s ease, transform .35s ease,
+      border-color .35s ease, box-shadow .35s ease; }
+  .card.pd-on { opacity: 1; transform: none; border-color: #2f4d78; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+  .card b { display: block; font-size: 26px; color: #6fb4ff; margin-bottom: 10px; }
+  .card span { font-size: 22px; color: #a9bad6; line-height: 1.5; }
+  .foot { position: absolute; left: 12%; bottom: 6%; font-size: 18px; color: #5d6f8c; }
+</style>
+<script src="/__pdeck/shared/deck-kit.js"></script>
+</head>
+<body>
+  <div class="slide">
+    <h2>一页三步，按一下多一条</h2>
+    <div class="row">
+      <div class="card" data-step="1" data-keep><b>1 · 问题</b><span>现在卡在哪，用一句话说清。</span></div>
+      <div class="card" data-step="2" data-keep><b>2 · 做法</b><span>打算怎么改，只讲一个动作。</span></div>
+      <div class="card" data-step="3" data-keep><b>3 · 结果</b><span>改完能省多少、快多少。</span></div>
+    </div>
+  </div>
+  <div class="foot">2 / 3</div>
+</body>
+</html>

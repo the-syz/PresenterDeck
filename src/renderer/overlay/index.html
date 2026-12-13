@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>PresenterDeck Overlay</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  #black { position: fixed; inset: 0; background: #000; display: none; }
+  #white { position: fixed; inset: 0; background: #fff; display: none; }
+  #ink { position: fixed; inset: 0; display: none; touch-action: none; }
+  #laser { position: fixed; inset: 0; display: none; pointer-events: none; }
+  body.mode-laser #laser { display: block; }
+  body.mode-laser #ink { display: block; }
+  body.mode-black #black { display: block; }
+  body.mode-white #white { display: block; }
+  body.mode-ink #ink { display: block; cursor: crosshair; }
+  body.mode-clear #ink { display: none; }
+</style>
+</head>
+<body class="mode-clear">
+<canvas id="ink"></canvas>
+<canvas id="laser"></canvas>
+<div id="white"></div>
+<div id="black"></div>
+<script src="app.js"></script>
+</body>
+</html>

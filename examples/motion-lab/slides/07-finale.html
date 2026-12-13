@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>编排</title>
+<meta name="deck-title" content="编排">
+<meta name="deck-steps" content="2">
+<link rel="stylesheet" href="/assets/deck.css">
+<style>
+  .bar { display: flex; align-items: center; gap: 12px; margin: 10px 0 6px; }
+  .progress { flex: 1; height: 8px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#5ad1ff,#a855f7,#ffb454); }
+  .time { font-variant-numeric: tabular-nums; font-size: 12px; color: #8f9cbd; min-width: 74px; text-align: right; }
+
+  .stage2 { position: relative; height: 372px; border-radius: 18px; border: 1px solid var(--line); overflow: hidden;
+    background: radial-gradient(700px 420px at 50% 20%, #12234a, #070c1a 72%); display: grid; place-items: center; }
+  .row4 { display: flex; gap: 18px; align-items: center; justify-content: center; }
+  .blk { width: 132px; height: 168px; border-radius: 16px; padding: 14px; opacity: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+    border: 1px solid rgba(255,255,255,.14); display: flex; flex-direction: column; justify-content: flex-end; }
+  .blk b { font-size: 14px; }
+  .blk span { font-size: 11.5px; color: #8f9cbd; }
+  .blk .dot { width: 26px; height: 26px; border-radius: 8px; margin-bottom: auto; }
+  .b1 .dot { background: #5ad1ff; } .b2 .dot { background: #a855f7; }
+  .b3 .dot { background: #ffb454; } .b4 .dot { background: #4ade80; }
+
+  .stage2.loop .halo { animation: breathe 4s ease-in-out infinite; }
+  .halo { position: absolute; width: 460px; height: 460px; border-radius: 50%; opacity: .35;
+    background: radial-gradient(circle, rgba(90,209,255,.25), transparent 62%); }
+  .rising { position: absolute; bottom: 0; left: 0; right: 0; height: 120px; overflow: hidden; }
+  .rising i { position: absolute; bottom: -40px; width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(90,209,255,.7); animation: rise 4s linear infinite; }
+  .rising i:nth-child(2) { left: 18%; animation-delay: -1s; } .rising i:nth-child(3) { left: 38%; animation-delay: -2s; }
+  .rising i:nth-child(4) { left: 58%; animation-delay: -.6s; } .rising i:nth-child(5) { left: 78%; animation-delay: -2.8s; }
+  .rising i:nth-child(6) { left: 92%; animation-delay: -1.7s; }
+
+  @keyframes breathe { 0%,100% { transform: scale(.94); opacity: .28; } 50% { transform: scale(1.06); opacity: .5; } }
+  @keyframes rise { to { transform: translateY(-420px); opacity: 0; } }
+</style>
+</head><body>
+<div class="slide">
+  <div class="kicker">Choreography</div>
+  <h2>整页编排：一条时间线跑完四段</h2>
+
+  <div class="bar">
+    <button class="primary" id="run">▶ 运行</button>
+    <button id="reset">重置</button>
+    <div class="progress"><i id="prog"></i></div>
+    <div class="time" id="clock">0.0s / 6.4s</div>
+    <label class="switch"><input type="checkbox" id="loop"> 背景循环</label>
+  </div>
+
+  <div class="stage2" id="stage2">
+    <div class="halo"></div>
+    <div class="rising"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="row4">
+      <div class="blk b1" data-i="0"><div class="dot"></div><b>入场</b><span>0.0 – 1.2s</span></div>
+      <div class="blk b2" data-i="1"><div class="dot"></div><b>位移</b><span>1.2 – 2.6s</span></div>
+      <div class="blk b3" data-i="2"><div class="dot"></div><b>变色</b><span>2.6 – 4.0s</span></div>
+      <div class="blk b4" data-i="3"><div class="dot"></div><b>退场</b><span>4.0 – 6.0s</span></div>
+    </div>
+  </div>
+  <div class="footer"><span>Motion Lab · 编排</span><span>7 / 7</span></div>
+</div>
+<script src="/__pdeck/shared/deck-kit.js"></script>
+<script>
+  const blocks = [...document.querySelectorAll('.blk')];
+  const prog = document.getElementById('prog');
+  const clock = document.getElementById('clock');
+  const stage2 = document.getElementById('stage2');
+  const TOTAL = 6400;
+  let anims = [];
+  let timer = 0;
+
+  const ease = 'cubic-bezier(.2,.8,.2,1)';
+
+  function stopAll() {
+    anims.forEach((a) => { try { a.cancel(); } catch (e) {} });
+    anims = [];
+    cancelAnimationFrame(timer);
+    prog.style.width = '0%';
+    clock.textContent = '0.0s / 6.4s';
+  }
+
+  function reset() {
+    stopAll();
+    blocks.forEach((b) => {
+      b.style.opacity = 0;
+      b.style.transform = 'none';
+      b.style.filter = 'none';
+      b.style.background = '';
+    });
+  }
+
+  function run() {
+    reset();
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / TOTAL);
+      prog.style.width = (p * 100).toFixed(1) + '%';
+      clock.textContent = (p * 6.4).toFixed(1) + 's / 6.4s';
+      if (p < 1) timer = requestAnimationFrame(tick);
+    };
+    timer = requestAnimationFrame(tick);
+
+    // 1) 依次入场（0 / 200 / 400 / 600ms）
+    blocks.forEach((b, i) => {
+      anims.push(b.animate(
+        [{ opacity: 0, transform: 'translateY(26px) scale(.96)' }, { opacity: 1, transform: 'none' }],
+        { duration: 700, delay: i * 200, easing: ease, fill: 'forwards' }));
+    });
+    // 2) 位移：整体向右收拢 + 轻微旋转（1.2s 起）
+    blocks.forEach((b, i) => {
+      anims.push(b.animate(
+        [{ transform: 'none' }, { transform: 'translateX(' + (i - 1.5) * 10 + 'px) rotate(' + (i % 2 ? 2 : -2) + 'deg)' }],
+        { duration: 1200, delay: 1200, easing: 'ease-in-out', fill: 'forwards' }));
+    });
+    // 3) 变色：背景与描边依次切到强调色（2.6s 起）
+    const colors = ['#0f2b52', '#2a1b4d', '#3a2a10', '#123322'];
+    const borders = ['#5ad1ff', '#a855f7', '#ffb454', '#4ade80'];
+    blocks.forEach((b, i) => {
+      anims.push(b.animate(
+        [{ backgroundColor: 'rgba(255,255,255,.05)', borderColor: 'rgba(255,255,255,.14)' },
+         { backgroundColor: colors[i], borderColor: borders[i] }],
+        { duration: 900, delay: 2600 + i * 120, easing: 'ease', fill: 'forwards' }));
+    });
+    // 4) 退场：错峰下坠淡出（4.0s 起）
+    blocks.forEach((b, i) => {
+      anims.push(b.animate(
+        [{ opacity: 1, transform: b.style.transform || 'none' }, { opacity: 0, transform: 'translateY(30px) scale(.96)' }],
+        { duration: 800, delay: 4000 + i * 150, easing: 'ease-in', fill: 'forwards' }));
+    });
+  }
+
+  document.getElementById('run').onclick = run;
+  document.getElementById('reset').onclick = reset;
+  document.getElementById('loop').onchange = (e) => stage2.classList.toggle('loop', e.target.checked);
+
+  Deck.onStep((step) => {
+    if (step >= 1) run();
+    if (step >= 2) { document.getElementById('loop').checked = true; stage2.classList.add('loop'); }
+    if (step < 1) reset();
+  });
+</script>
+</body></html>

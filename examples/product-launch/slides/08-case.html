@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>案例</title>
+<meta name="deck-title" content="案例">
+<meta name="deck-steps" content="2">
+<link rel="stylesheet" href="/assets/deck.css">
+</head><body>
+<div class="slide">
+  <div class="kicker">Case</div>
+  <h2>华东团队的两周试点</h2>
+  <div class="hint">点击卡片查看细节 →</div>
+  <div class="grid g2" style="margin-top:16px;">
+    <div class="card hotspot" data-case="a" data-step="1">
+      <div class="num">试点 A</div><h3>把 12 页压到 6 页</h3><p>决策时间从 40 分钟降到 18 分钟。</p>
+    </div>
+    <div class="card hotspot" data-case="b" data-step="2">
+      <div class="num">试点 B</div><h3>返工次数 3 → 1</h3><p>改版成本主要省在“先对齐结论”。</p>
+    </div>
+  </div>
+  <div class="panel" id="panelA"><h3>试点 A 细节</h3><p>客户经理把原本 12 页的背景页压缩成 2 页，第 2 页直接给结论和请求；会议纪要显示，拍板发生在第 18 分钟。</p></div>
+  <div class="panel" id="panelB"><h3>试点 B 细节</h3><p>两轮返工里，第一轮都是“结论不清”，第二轮是“证据不足”。模板把这两类问题前置到提交前自检清单。</p></div>
+  <div class="footer"><span>Case</span><span>8 / 10</span></div>
+</div>
+<script>
+  document.querySelectorAll('[data-case]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const a = document.getElementById('panelA');
+      const b = document.getElementById('panelB');
+      const show = el.getAttribute('data-case') === 'a' ? a : b;
+      const other = show === a ? b : a;
+      other.classList.remove('show');
+      show.classList.toggle('show');
+    });
+  });
+</script>
+<script src="/__pdeck/shared/deck-kit.js"></script>
+</body></html>

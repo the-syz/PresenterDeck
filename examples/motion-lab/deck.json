@@ -1,0 +1,53 @@
+{
+  "title": "Motion Lab · 动效实验室",
+  "size": { "width": 1280, "height": 720 },
+  "slides": [
+    {
+      "src": "slides/01-cover.html",
+      "title": "封面",
+      "notes": "开场：这一套专门用来压动效。封面本身在无限循环（背景旋转 + 光斑浮动 + 标题逐字入场），不讲内容，直接翻页。",
+      "fullscreen": true
+    },
+    {
+      "src": "slides/02-loops.html",
+      "title": "循环动画",
+      "steps": 3,
+      "notes": "四块都在无限循环：轨道、脉冲、跑马灯、均衡器。按第 1 步加速 2 倍，第 2 步出标注，第 3 步加发光——用来确认长时间放映时动画不掉帧、不卡播放器。"
+    },
+    {
+      "src": "slides/03-reveal.html",
+      "title": "出现与消失",
+      "steps": 5,
+      "notes": "一页里四个元素按 clip-path / 模糊 / 位移 / 遮罩四种方式出现，第 5 步整组反向消失（逆序、带延迟）。这是检验“复杂出现消失”的一页。",
+      "interactive": true
+    },
+    {
+      "src": "slides/04-transform.html",
+      "title": "元素变化",
+      "steps": 3,
+      "notes": "3D 翻转卡片（可点）、SVG 路径描边、数字滚动、色相滑块。第 1 步描边，第 2 步数字滚到 87，第 3 步卡片自动翻一次；点击卡片可反复翻。",
+      "interactive": true
+    },
+    {
+      "src": "slides/05-flow.html",
+      "title": "页面逻辑",
+      "steps": 2,
+      "notes": "一个带分支的小状态机：先选 A/B，进入对应场景，再返回重选；所有切换都有方向性的转场。用来验证“页面内的复杂跳转逻辑”在播放器里不会被翻页规则打断。",
+      "interactive": true
+    },
+    {
+      "src": "slides/06-interact.html",
+      "title": "交互联动",
+      "steps": 2,
+      "notes": "两个滑块直接改 CSS 变量（速度、振幅），开关控制光晕和网格，按钮触发一次性脉冲。讲的时候可以现场拖，动画立即响应。",
+      "interactive": true
+    },
+    {
+      "src": "slides/07-finale.html",
+      "title": "编排",
+      "steps": 2,
+      "notes": "点「运行」播放一段编排：进度条推进，四段卡按时间线依次入场、位移、变色、退场，可重复运行。这是整页编排能力的综合演示。",
+      "interactive": true
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN" data-pd-interactive="true">
+<head>
+<meta charset="utf-8" />
+<title>交互控件演示</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(1200px 700px at 12% -10%, #1b2c4d 0%, #0b1220 55%, #070b14 100%);
+    color: #e8eef9; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wrap { position: absolute; inset: 5% 5% 7%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+  .kicker { font-size: 14px; letter-spacing: .22em; color: #7fb2ff; text-transform: uppercase; }
+  h1 { margin: 4px 0 0; font-size: 34px; letter-spacing: -.02em; }
+  .grid { display: grid; grid-template-columns: 1.05fr .95fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
+  .card { background: rgba(18, 27, 46, .92); border: 1px solid #24324d; border-radius: 14px; padding: 14px 16px; min-height: 0; overflow: hidden; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; color: #9fc0ff; font-weight: 600; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab { background: #16213a; color: #a9b8d4; border: 1px solid #24324d; border-radius: 999px;
+    padding: 8px 16px; font-size: 14px; cursor: pointer; transition: .2s; }
+  .tab.on { background: #2f6df6; border-color: #2f6df6; color: #fff; }
+  .pane { display: none; font-size: 13px; line-height: 1.6; color: #c9d6ee; }
+  .pane.on { display: block; }
+  .acc { border-top: 1px solid #22304a; }
+  .acc button { width: 100%; text-align: left; background: none; border: 0; color: #dbe6fa;
+    font-size: 13px; padding: 9px 2px; cursor: pointer; display: flex; justify-content: space-between; }
+  .acc .body { display: none; padding: 0 2px 10px; color: #93a6c6; font-size: 12px; line-height: 1.55; }
+  .acc.open .body { display: block; }
+  .acc.open button span { transform: rotate(45deg); }
+  .acc button span { transition: .2s; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .btn { background: #2f6df6; border: 0; color: #fff; border-radius: 10px; padding: 10px 18px;
+    font-size: 14px; cursor: pointer; transition: .15s; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn.ghost { background: #1b2740; border: 1px solid #2c3c5c; color: #cfdcf3; }
+  input[type=range] { width: 100%; accent-color: #2f6df6; }
+  .big { font-size: 26px; font-weight: 700; color: #8ab4ff; font-variant-numeric: tabular-nums; }
+  .opt { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 8px 11px;
+    background: #16213a; border: 1px solid #24324d; border-radius: 10px; color: #d6e2f7;
+    font-size: 14px; cursor: pointer; }
+  .opt.right { border-color: #35c07a; background: #12301f; color: #b6ffd6; }
+  .opt.wrong { border-color: #e2555f; background: #331519; color: #ffc7cc; }
+  .meter { height: 10px; background: #101a2c; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .meter > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2f6df6, #7cc4ff); transition: width .4s; }
+  .mask { position: fixed; inset: 0; background: rgba(5, 8, 14, .72); display: none;
+    align-items: center; justify-content: center; z-index: 20; }
+  .mask.on { display: flex; }
+  .modal { width: 520px; background: #101a2c; border: 1px solid #2b3b5a; border-radius: 16px; padding: 26px; }
+  .modal h3 { margin: 0 0 10px; font-size: 20px; }
+  .modal p { color: #a9b8d4; font-size: 14px; line-height: 1.7; }
+  .foot { position: absolute; left: 5%; right: 5%; bottom: 2.2%; display: flex;
+    justify-content: space-between; color: #6d80a1; font-size: 13px; }
+  .hint { color: #6d80a1; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="kicker">Interactive · 2026</div>
+    <h1>这些控件都能点</h1>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>标签页 / 折叠面板</h2>
+      <div class="tabs">
+        <button class="tab on" data-tab="a">方案 A</button>
+        <button class="tab" data-tab="b">方案 B</button>
+        <button class="tab" data-tab="c">方案 C</button>
+      </div>
+      <div class="pane on" data-pane="a">保留现有流程，只做界面统一：上线快、风险低，但解决不了跨系统重复录入。</div>
+      <div class="pane" data-pane="b">把三套系统的入口收成一个工作台，数据走同一条链路。推荐：一次投入换掉长期返工。</div>
+      <div class="pane" data-pane="c">彻底重写：效果最好、周期最长，适合两年后再做。</div>
+
+      <div class="acc" style="margin-top:18px">
+        <button data-acc>为什么推荐方案 B<span>+</span></button>
+        <div class="body">因为 80% 的返工来自同一份数据在三个地方各录一遍。方案 B 只解决这一件事，却能把返工率砍掉一半。</div>
+        <button data-acc>风险怎么控<span>+</span></button>
+        <div class="body">先在一个部门试点 6 周，用真实工单跑通再推广；老系统保留只读入口做兜底。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>滑块 / 勾选 / 实时计算</h2>
+      <div class="hint">每周可节省的人工时间</div>
+      <div class="big" id="save">0 小时</div>
+      <input type="range" id="people" min="0" max="50" value="12" />
+      <div class="hint" id="peopleTxt">12 人 · 每人每周 3 小时重复录入</div>
+      <label class="opt"><input type="checkbox" id="c1" checked /> 自动带出上次填过的字段</label>
+      <label class="opt"><input type="checkbox" id="c2" checked /> 附件自动归档</label>
+      <label class="opt"><input type="checkbox" id="c3" /> 审批流自动流转</label>
+      <div class="meter"><i id="bar"></i></div>
+      <div class="hint" id="rate" style="margin-top:8px">覆盖度 67%</div>
+    </div>
+
+    <div class="card">
+      <h2>小测验</h2>
+      <div class="hint" id="q">试点先跑多久比较稳？</div>
+      <button class="opt" data-opt="w">1 周</button>
+      <button class="opt" data-opt="r">6 周</button>
+      <button class="opt" data-opt="w">半年</button>
+      <div class="hint" id="fb" style="margin-top:8px">选一个看看</div>
+    </div>
+
+    <div class="card">
+      <h2>弹窗 / 下一屏</h2>
+      <p style="color:#a9b8d4;font-size:14px;line-height:1.7;margin:0 0 14px">这一页是交互页：点空白不会翻页，翻页用下面的按钮或键盘。</p>
+      <div class="row">
+        <button class="btn" id="openModal">打开弹窗</button>
+        <button class="btn ghost" id="nextSlide">下一屏 →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>PresenterDeck 示例 · 交互控件</span>
+    <span>11 / 11</span>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3>这是一个真正的模态框</h3>
+    <p>它拦住了背景点击，Esc 可以关闭。演示时用它可以临时展开细节，关掉后回到同一页继续讲。</p>
+    <div class="row"><button class="btn" id="closeModal">知道了</button></div>
+  </div>
+</div>
+
+<script src="../assets/deck-kit.js"></script>
+<script>
+(function () {
+  // tabs
+  document.querySelectorAll('.tab').forEach((t) => {
+    t.onclick = () => {
+      document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
+      document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.dataset.pane === t.dataset.tab));
+    };
+  });
+  // accordion
+  document.querySelectorAll('[data-acc]').forEach((b) => {
+    b.onclick = () => b.parentElement.classList.toggle('open');
+  });
+  // slider + checkboxes
+  const people = document.getElementById('people');
+  const boxes = [document.getElementById('c1'), document.getElementById('c2'), document.getElementById('c3')];
+  function calc() {
+    const n = Number(people.value);
+    const on = boxes.filter((b) => b.checked).length;
+    const rate = Math.round((on / 3) * 100);
+    const hours = Math.round(n * 3 * (on / 3));
+    document.getElementById('save').textContent = hours + ' 小时';
+    document.getElementById('peopleTxt').textContent = n + ' 人 · 每人每周 3 小时重复录入';
+    document.getElementById('bar').style.width = rate + '%';
+    document.getElementById('rate').textContent = '覆盖度 ' + rate + '%';
+  }
+  people.oninput = calc;
+  boxes.forEach((b) => (b.onchange = calc));
+  calc();
+  // quiz
+  document.querySelectorAll('[data-opt]').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('[data-opt]').forEach((x) => {
+        x.classList.remove('right', 'wrong');
+      });
+      const ok = b.dataset.opt === 'r';
+      b.classList.add(ok ? 'right' : 'wrong');
+      document.getElementById('fb').textContent = ok
+        ? '对：6 周足够跑完一个完整工单周期，又不会拖到没耐心。'
+        : '再想想：太短看不到真实工单，太久试点会失去推动力。';
+    };
+  });
+  // modal
+  const mask = document.getElementById('mask');
+  document.getElementById('openModal').onclick = () => mask.classList.add('on');
+  document.getElementById('closeModal').onclick = () => mask.classList.remove('on');
+  // NOTE: 不要用 Esc 关闭弹窗 —— Esc 在演示器里是"结束放映"，两者会打架。
+  mask.addEventListener('click', (e) => { if (e.target === mask) mask.classList.remove('on'); });
+  document.getElementById('nextSlide').onclick = () => Deck.next();
+})();
+</script>
+</body>
+</html>

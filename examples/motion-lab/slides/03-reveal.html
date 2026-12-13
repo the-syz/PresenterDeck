@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>出现与消失</title>
+<meta name="deck-title" content="出现与消失">
+<meta name="deck-steps" content="5">
+<link rel="stylesheet" href="/assets/deck.css">
+<style>
+  .head { font-size: 40px; margin: 0 0 6px; line-height: 1.15; }
+  .head .m { display: inline-block; overflow: hidden; vertical-align: bottom; }
+  .head .m span { display: inline-block; transform: translateY(110%); transition: transform .8s cubic-bezier(.2,.85,.2,1); }
+  .head.on .m span { transform: none; }
+  .head i { font-style: normal; color: #5ad1ff; }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 26px; }
+  .c { position: relative; height: 250px; border-radius: 16px; padding: 18px; border: 1px solid var(--line);
+       background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+       transition: opacity .45s ease, transform .6s cubic-bezier(.2,.8,.2,1), clip-path .7s cubic-bezier(.2,.8,.2,1),
+                   filter .6s ease, transition-delay .0s; }
+  .c .sw { height: 58px; border-radius: 10px; margin-bottom: 14px; position: relative; overflow: hidden;
+    background: linear-gradient(120deg, rgba(90,209,255,.35), rgba(168,85,247,.35)); }
+  .c .sw::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+    transform: translateX(-100%); }
+  .c1 .sw::after { animation: sweep 3.2s ease-in-out infinite; }
+  .c2 .sw { animation: soft 3.6s ease-in-out infinite; }
+  .c3 .sw { animation: tilt 4.2s ease-in-out infinite; }
+  .c4 .sw::after { animation: sweep 4.6s ease-in-out infinite; animation-delay: -.8s; }
+  @keyframes sweep { 0% { transform: translateX(-100%); } 55%,100% { transform: translateX(100%); } }
+  @keyframes soft { 0%,100% { filter: blur(0); } 50% { filter: blur(6px) saturate(1.3); } }
+  @keyframes tilt { 0%,100% { transform: none; } 50% { transform: translateY(-6px) rotate(-2deg); } }
+  .c h3 { margin: 0 0 6px; font-size: 17px; }
+  .c p { margin: 0; font-size: 12.5px; color: #93a0c2; line-height: 1.65; }
+  .c .badge { position: absolute; right: 14px; bottom: 12px; font-size: 11px; color: #4b587a; letter-spacing: .12em; }
+
+  /* 1 裁剪 */
+  .c1 { clip-path: inset(0 100% 0 0); }
+  .c1.pd-on { clip-path: inset(0 0 0 0); }
+  /* 2 模糊 */
+  .c2 { filter: blur(14px); transform: scale(.96); }
+  .c2.pd-on { filter: blur(0); transform: none; }
+  /* 3 位移+旋转 */
+  .c3 { transform: translateY(34px) rotate(-4deg); }
+  .c3.pd-on { transform: none; }
+  /* 4 遮罩横扫 */
+  .c4 { -webkit-mask-image: linear-gradient(90deg, #000 0 35%, transparent 60%); -webkit-mask-size: 260% 100%;
+        mask-image: linear-gradient(90deg, #000 0 35%, transparent 60%); mask-size: 260% 100%;
+        -webkit-mask-position: 100% 0; mask-position: 100% 0; transition: -webkit-mask-position 1s ease, mask-position 1s ease, opacity .5s; }
+  .c4.pd-on { -webkit-mask-position: 0 0; mask-position: 0 0; }
+
+  .c.pd-on { transition-delay: .04s; }
+
+  /* 整组撤场（逆序） */
+  .cards.retract .c { opacity: 0 !important; transform: translateY(22px) scale(.97) !important;
+                      filter: blur(6px) !important; clip-path: inset(0 0 100% 0) !important; }
+  .cards.retract .c4 { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  .cards.retract .c:nth-child(1) { transition-delay: .28s; }
+  .cards.retract .c:nth-child(2) { transition-delay: .18s; }
+  .cards.retract .c:nth-child(3) { transition-delay: .08s; }
+  .cards.retract .c:nth-child(4) { transition-delay: 0s; }
+
+  .bar { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+  .bar .hint { font-size: 12.5px; color: #7f8cae; }
+  .bar b { color: #ffb454; }
+</style>
+</head><body>
+<div class="slide">
+  <div class="kicker">Reveal / Retract</div>
+  <h2 class="head" id="head"><span class="m"><span>四种出现</span></span><span class="m"><span>，一次</span></span><span class="m"><span>逆序消失</span></span><i class="m"><span>。</span></i></h2>
+
+  <div class="cards" id="cards">
+    <div class="c c1" data-step="1"><div class="sw"></div><h3>裁剪 Reveal</h3><p>clip-path 从右往左揭开，文字不会被重排，只在几何层动。</p><div class="badge">CLIP</div></div>
+    <div class="c c2" data-step="2"><div class="sw"></div><h3>模糊 Focus</h3><p>blur 14px → 0，配合轻微 scale，像镜头对上焦。</p><div class="badge">BLUR</div></div>
+    <div class="c c3" data-step="3"><div class="sw"></div><h3>位移 + 旋转</h3><p>translateY 34px + rotate -4°，弹性曲线回位。</p><div class="badge">MOVE</div></div>
+    <div class="c c4" data-step="4"><div class="sw"></div><h3>遮罩横扫</h3><p>mask 位置从 100% 扫到 0，边缘是渐隐的，不是硬切。</p><div class="badge">MASK</div></div>
+  </div>
+
+  <div class="bar">
+    <button class="primary" id="replay">重播出现</button>
+    <button id="retract">全部消失</button>
+    <span class="hint">第 <b id="stepNow">0</b> / 5 步；第 5 步后自动撤场，点「重播出现」可再来一遍。</span>
+  </div>
+  <div class="footer"><span>Motion Lab · 出现/消失</span><span>3 / 7</span></div>
+</div>
+<script src="/__pdeck/shared/deck-kit.js"></script>
+<script>
+  const head = document.getElementById('head');
+  const cards = document.getElementById('cards');
+  const stepNow = document.getElementById('stepNow');
+
+  Deck.onStep((step) => {
+    stepNow.textContent = step;
+    head.classList.toggle('on', step >= 1);
+    cards.classList.toggle('retract', step >= 5);
+  });
+
+  document.getElementById('retract').onclick = () => {
+    cards.classList.remove('retract');
+    void cards.offsetWidth;
+    cards.classList.add('retract');
+  };
+  document.getElementById('replay').onclick = () => {
+    cards.classList.remove('retract');
+    // 强制回收再放一次，模拟“重新入场”
+    cards.querySelectorAll('.c').forEach((c) => { c.style.transitionDelay = '0s'; });
+    void cards.offsetWidth;
+    requestAnimationFrame(() => {
+      cards.classList.remove('retract');
+    });
+  };
+</script>
+</body></html>

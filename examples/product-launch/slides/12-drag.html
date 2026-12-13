@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>拖拽与画布</title>
+<style>
+  :root { --bg:#0b1220; --ink:#e8eef8; --dim:#93a4bd; --line:#22314e; --acc:#4f8cff; }
+  html, body { margin:0; height:100%; overflow:hidden; }
+  body { background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; }
+  .slide { position:absolute; inset:0; display:none; padding:5.2% 6%; box-sizing:border-box;
+    background:radial-gradient(1200px 700px at 15% 10%, #16223c 0%, #0b1220 60%); }
+  .slide.on { display:block; }
+  .kicker { color:#58a6ff; letter-spacing:.28em; font-size:.72em; }
+  h1 { margin:.25em 0 .1em; font-size:2.1em; }
+  .hint { color:var(--dim); font-size:.95em; }
+  .row { display:flex; gap:1.2em; margin-top:1.1em; height:58%; }
+  .panel { flex:1; border:1px solid var(--line); border-radius:14px; background:#0e1730; padding:14px; position:relative; }
+  .panel h2 { margin:.1em 0 .5em; font-size:1.05em; color:#cfe0ff; font-weight:600; }
+  canvas { width:100%; height:calc(100% - 2.2em); border-radius:10px; background:#0a1122; touch-action:none; cursor:crosshair; }
+  .chipwrap { position:relative; height:calc(100% - 2.2em); border-radius:10px;
+    background:repeating-linear-gradient(45deg,#0a1122 0 12px,#0b1426 12px 24px); }
+  .chip { position:absolute; left:12px; top:12px; width:112px; padding:12px 14px; border-radius:12px;
+    background:linear-gradient(160deg,#2b6cff,#1b3f9e); color:#fff; font-weight:600; cursor:grab;
+    box-shadow:0 8px 24px rgba(0,0,0,.35); user-select:none; touch-action:none; }
+  .chip:active { cursor:grabbing; }
+  .chip .sub { display:block; font-weight:400; font-size:.75em; opacity:.85; }
+  .read { margin-top:.6em; color:var(--dim); font-size:.9em; font-variant-numeric:tabular-nums; }
+  .page { position:absolute; left:6%; bottom:3%; color:#6b7f9c; font-size:.8em; }
+  .bignum { position:absolute; right:6%; bottom:3%; color:#6b7f9c; font-size:.8em; }
+</style>
+</head>
+<body>
+
+<section class="slide on" data-steps="2">
+  <div class="kicker">DRAG &amp; PAINT · 2026</div>
+  <h1>拖一下、画两笔</h1>
+  <div class="hint">左边按住拖动会留下轨迹；右边小卡片可以拖到任意位置。演讲者视图进入「交互」后，这里的所有拖动都会同步到观众屏。</div>
+
+  <div class="row">
+    <div class="panel" data-step="1">
+      <h2>画布（画迹实时镜像）</h2>
+      <canvas id="pad" data-pd-drag></canvas>
+    </div>
+    <div class="panel" data-step="2">
+      <h2>拖拽卡片（位置实时镜像）</h2>
+      <div class="chipwrap" id="wrap">
+        <div class="chip" id="chip" data-pd-drag>拖我 <span class="sub">pointer events</span></div>
+      </div>
+      <div class="read" id="read">位置：12, 12</div>
+    </div>
+  </div>
+  <div class="page">PresenterDeck 示例 · 拖拽/画布</div>
+  <div class="bignum">12 / 12</div>
+</section>
+
+<script>
+(function () {
+  const pad = document.getElementById('pad');
+  const ctx = pad.getContext('2d');
+  function fit() {
+    const r = pad.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const img = dpr > 0 ? null : null;
+    let snapshot = null;
+    try { snapshot = pad.toDataURL(); } catch (e) {}
+    pad.width = Math.max(1, Math.round(r.width * dpr));
+    pad.height = Math.max(1, Math.round(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#6fb0ff';
+    ctx.lineWidth = 3;
+    if (snapshot) {
+      const im = new Image();
+      im.onload = () => { try { ctx.drawImage(im, 0, 0, r.width, r.height); } catch (e) {} };
+      im.src = snapshot;
+    }
+  }
+  let drawing = false;
+  let last = null;
+  function pt(e) {
+    const r = pad.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  pad.addEventListener('pointerdown', (e) => {
+    drawing = true; last = pt(e);
+    try { pad.setPointerCapture(e.pointerId); } catch (err) {}
+    ctx.beginPath(); ctx.moveTo(last.x, last.y);
+  });
+  pad.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const p = pt(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    last = p;
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => pad.addEventListener(t, () => {
+    if (!drawing) return;
+    drawing = false; last = null;
+  }));
+
+  const chip = document.getElementById('chip');
+  const wrap = document.getElementById('wrap');
+  const read = document.getElementById('read');
+  let dragging = false;
+  let off = { x: 0, y: 0 };
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  chip.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    const cr = chip.getBoundingClientRect();
+    off.x = e.clientX - cr.left;
+    off.y = e.clientY - cr.top;
+    try { chip.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  chip.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const wr = wrap.getBoundingClientRect();
+    const x = clamp(e.clientX - wr.left - off.x, 0, wr.width - chip.offsetWidth);
+    const y = clamp(e.clientY - wr.top - off.y, 0, wr.height - chip.offsetHeight);
+    chip.style.left = x + 'px';
+    chip.style.top = y + 'px';
+    read.textContent = '位置：' + Math.round(x) + ', ' + Math.round(y);
+  });
+  ['pointerup', 'pointercancel'].forEach((t) => chip.addEventListener(t, () => { dragging = false; }));
+
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
+</body>
+</html>

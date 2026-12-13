@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>页面逻辑</title>
+<meta name="deck-title" content="页面逻辑">
+<meta name="deck-steps" content="2">
+<link rel="stylesheet" href="/assets/deck.css">
+<style>
+  .flowhead { display: flex; align-items: baseline; gap: 14px; }
+  .crumb { font-size: 12px; color: #7f8cae; margin-left: auto; }
+  .crumb b { color: #5ad1ff; }
+
+  .scenes { position: relative; height: 392px; margin-top: 14px; border-radius: 18px; overflow: hidden;
+            border: 1px solid var(--line); background: radial-gradient(700px 380px at 20% 0%, #12224a, #0a1024 70%); }
+  .scene { position: absolute; inset: 0; padding: 26px 30px; display: flex; flex-direction: column; justify-content: center;
+    opacity: 0; transform: translateX(40px); pointer-events: none;
+    transition: opacity .45s ease, transform .55s cubic-bezier(.2,.8,.2,1); }
+  .scene.active { opacity: 1; transform: none; pointer-events: auto; }
+  .scene.leave-left { transform: translateX(-40px); }
+  .scene h3 { margin: 0 0 8px; font-size: 26px; }
+  .scene p { margin: 0; color: #a9b6d6; font-size: 14px; line-height: 1.7; max-width: 640px; }
+  .choices { display: flex; gap: 14px; margin-top: 22px; }
+  .choice { flex: 1; border-radius: 14px; padding: 16px; border: 1px solid var(--line); cursor: pointer;
+    background: rgba(255,255,255,.04); transition: transform .35s cubic-bezier(.2,.8,.2,1), background .3s, border-color .3s; }
+  .choice:hover { transform: translateY(-4px); border-color: rgba(90,209,255,.5); background: rgba(90,209,255,.10); }
+  .choice b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .choice span { font-size: 12.5px; color: #8f9cbd; }
+
+  .kv { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .kv i { font-style: normal; font-size: 12px; padding: 6px 10px; border-radius: 999px;
+    background: rgba(90,209,255,.12); color: #9fe4ff; border: 1px solid rgba(90,209,255,.25);
+    opacity: 0; transform: translateY(8px); transition: all .5s ease; }
+  .scene.active .kv i { opacity: 1; transform: none; }
+  .scene.active .kv i:nth-child(2) { transition-delay: .08s }
+  .scene.active .kv i:nth-child(3) { transition-delay: .16s }
+
+  .navline { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .navline .sp { flex: 1; }
+  .state { font-size: 12px; color: #7f8cae; }
+  .state code { color: #ffb454; }
+</style>
+</head><body>
+<div class="slide">
+  <div class="flowhead">
+    <div>
+      <div class="kicker">Flow</div>
+      <h2>页面逻辑：分支、返回、再前进</h2>
+    </div>
+    <div class="crumb">路径 <b id="crumb">选择</b></div>
+  </div>
+  <p class="lead">一页里跑一个小状态机：选 A 或 B → 进入对应场景（从右侧推入）→ 返回重选（从左侧推回）。点按钮不会翻页，翻页仍归播放器管。</p>
+
+  <div class="scenes" id="scenes">
+    <div class="scene active" data-scene="pick">
+      <h3>先选一条路</h3>
+      <p>下面两个选项会切到不同的场景，带方向性的转场：前进从右进，返回从左出。切场景不会改变页码，也不会触发翻页。</p>
+      <div class="choices">
+        <div class="choice" data-go="a"><b>A · 先给结论</b><span>结论前置，再用证据兜底</span></div>
+        <div class="choice" data-go="b"><b>B · 先给证据</b><span>数据铺满，最后收口</span></div>
+      </div>
+    </div>
+
+    <div class="scene" data-scene="a">
+      <h3>A 路线 · 结论前置</h3>
+      <p>第一句话就把要批的东西说出来，后面每页都在回答“为什么现在、为什么是我们”。适合决策者时间碎片化的场合。</p>
+      <div class="kv"><i>开场 30 秒出结论</i><i>证据按反对意见排序</i><i>结尾给明确动作</i></div>
+    </div>
+
+    <div class="scene" data-scene="b">
+      <h3>B 路线 · 证据铺满</h3>
+      <p>先把样本量、口径、对照组讲清楚，再给结论。适合技术评审或需要抗质询的场合，但前 5 页必须有钩子，否则容易走神。</p>
+      <div class="kv"><i>第 1 页就给数字</i><i>口径单独一页</i><i>结论页留 20% 时间</i></div>
+    </div>
+  </div>
+
+  <div class="navline">
+    <button id="back" disabled>← 返回重选</button>
+    <span class="state">当前场景 <code id="state">pick</code></span>
+    <span class="sp"></span>
+    <button class="primary" id="goNext">进入下一章 →</button>
+  </div>
+  <div class="footer"><span>Motion Lab · 页面逻辑</span><span>5 / 7</span></div>
+</div>
+<script src="/__pdeck/shared/deck-kit.js"></script>
+<script>
+  const scenes = [...document.querySelectorAll('.scene')];
+  const crumb = document.getElementById('crumb');
+  const state = document.getElementById('state');
+  const back = document.getElementById('back');
+  const names = { pick: '选择', a: 'A 路线', b: 'B 路线' };
+  let current = 'pick';
+
+  function show(to, dir) {
+    const from = scenes.find((s) => s.dataset.scene === current);
+    const next = scenes.find((s) => s.dataset.scene === to);
+    if (!next || next === from) return;
+    from.classList.remove('active');
+    from.classList.toggle('leave-left', dir === 'back');
+    next.classList.remove('leave-left');
+    if (dir === 'back') next.classList.add('leave-left');
+    // 强制一帧，保证方向性转场从正确位置开始
+    void next.offsetWidth;
+    next.classList.remove('leave-left');
+    next.classList.add('active');
+    current = to;
+    crumb.textContent = names[to];
+    state.textContent = to;
+    back.disabled = to === 'pick';
+    if (to === 'pick') back.closest('.navline').classList.remove('has-back');
+  }
+
+  document.querySelectorAll('.choice').forEach((el) => {
+    el.addEventListener('click', () => show(el.dataset.go, 'forward'));
+  });
+  back.onclick = () => show('pick', 'back');
+  document.getElementById('goNext').onclick = () => Deck.next();
+
+  Deck.onStep((step) => {
+    // 第 2 步：把当前路线的“对照结论”追加到提示里（演示步进与页面内状态联动）
+    const scene = scenes.find((s) => s.dataset.scene === current);
+    let extra = scene && scene.querySelector('.stepnote');
+    if (step >= 2 && scene && current !== 'pick' && !extra) {
+      extra = document.createElement('div');
+      extra.className = 'stepnote';
+      extra.style.cssText = 'margin-top:14px;font-size:12.5px;color:#ffb454';
+      extra.textContent = '对照结论：两条路线都跑过之后，选哪条取决于听众最怕什么。';
+      scene.appendChild(extra);
+    } else if (step < 2 && extra) {
+      extra.remove();
+    }
+  });
+</script>
+</body></html>

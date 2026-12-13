@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>交互联动</title>
+<meta name="deck-title" content="交互联动">
+<meta name="deck-steps" content="2">
+<link rel="stylesheet" href="/assets/deck.css">
+<style>
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; margin-top: 10px; align-items: stretch; }
+
+  .panel { display: flex; flex-direction: column; gap: 14px; }
+  .ctl { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: rgba(255,255,255,.03); }
+  .ctl label.row { display: flex; justify-content: space-between; font-size: 12.5px; color: #a9b6d6; margin-bottom: 8px; }
+  .ctl label.row b { color: #5ad1ff; font-weight: 700; }
+  .switches { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #a9b6d6; }
+  .switches label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+
+  .stage { --spd: 1; --amp: 1; position: relative; border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--line); background: radial-gradient(620px 380px at 50% 45%, #14264d, #080d1c 70%);
+    display: grid; place-items: center; }
+  .stage .gridbg { position: absolute; inset: 0; opacity: 0; transition: opacity .4s ease;
+    background-image: linear-gradient(rgba(90,209,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(90,209,255,.14) 1px, transparent 1px);
+    background-size: 40px 40px; }
+  .stage.grid .gridbg { opacity: 1; }
+
+  .core { position: relative; width: 210px; height: 210px; display: grid; place-items: center; }
+  .core .halo { position: absolute; inset: -18px; border-radius: 50%; opacity: 0; transition: opacity .5s ease;
+    background: radial-gradient(circle, rgba(90,209,255,.35), transparent 62%); }
+  .stage.glow .halo { opacity: 1; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; animation: spin calc(9s / var(--spd)) linear infinite; }
+  .ring i { position: absolute; top: -4px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%;
+    background: #5ad1ff; box-shadow: 0 0 12px #5ad1ff; }
+  .ring:nth-child(2) { inset: 26px; animation-duration: calc(13s / var(--spd)); animation-direction: reverse; }
+  .ring:nth-child(2) i { background: #a855f7; box-shadow: 0 0 12px #a855f7; }
+  .ring:nth-child(3) { inset: 54px; animation-duration: calc(6s / var(--spd)); }
+  .ring:nth-child(3) i { background: #ffb454; box-shadow: 0 0 12px #ffb454; }
+  .orb { width: calc(64px * var(--amp)); height: calc(64px * var(--amp)); border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #9fe4ff, #2f6bff 60%, #1b2a55);
+    box-shadow: 0 0 calc(30px * var(--amp)) rgba(90,209,255,.55);
+    transition: width .25s ease, height .25s ease, box-shadow .25s ease, transform .25s ease; }
+  .core.impulse .orb { animation: pop .8s cubic-bezier(.2,.8,.2,1); }
+  .core.impulse .halo { animation: flash .8s ease-out; }
+
+  .wave { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; display: flex; align-items: flex-end;
+    gap: 5px; padding: 0 18px 14px; }
+  .wave i { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, rgba(90,209,255,.9), rgba(47,107,255,.25));
+    transform-origin: bottom; height: calc(12px * var(--amp));
+    animation: wave calc(1.6s / var(--spd)) ease-in-out infinite alternate; }
+  .wave i:nth-child(2n) { animation-duration: calc(1.1s / var(--spd)); }
+  .wave i:nth-child(3n) { animation-duration: calc(2s / var(--spd)); }
+  .readout { position: absolute; left: 18px; top: 14px; font-size: 12px; color: #8f9cbd; letter-spacing: .02em; }
+  .readout b { color: #5ad1ff; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes wave { to { height: calc(76px * var(--amp)); } }
+  @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  @keyframes flash { 0% { opacity: .9; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.5); } }
+</style>
+</head><body>
+<div class="slide">
+  <div class="kicker">Interactive</div>
+  <h2>交互联动：控件直接改动画参数</h2>
+  <p class="lead">滑块改的是 CSS 变量 <code>--spd</code> / <code>--amp</code>，所有环、点、波形同帧响应；开关和按钮只是加/去一个 class。</p>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="ctl">
+        <label class="row">速度 <b id="spdV">1.0×</b></label>
+        <input type="range" id="spd" min="20" max="300" value="100">
+      </div>
+      <div class="ctl">
+        <label class="row">振幅 <b id="ampV">1.0×</b></label>
+        <input type="range" id="amp" min="40" max="180" value="100">
+      </div>
+      <div class="ctl switches">
+        <label><input type="checkbox" id="glow"> 光晕</label>
+        <label><input type="checkbox" id="grid"> 网格</label>
+      </div>
+      <div class="ctl"><button class="primary" id="pulse" style="width:100%">脉冲一次</button></div>
+      <div class="note">演讲时要现场拖，动画不重排、不掉帧。</div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="gridbg"></div>
+      <div class="readout">speed <b id="rs">1.00</b> · amp <b id="ra">1.00</b></div>
+      <div class="core" id="core">
+        <div class="halo"></div>
+        <div class="ring"><i></i></div>
+        <div class="ring"><i></i></div>
+        <div class="ring"><i></i></div>
+        <div class="orb"></div>
+      </div>
+      <div class="wave" id="wave">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Motion Lab · 交互联动</span><span>6 / 7</span></div>
+</div>
+<script src="/__pdeck/shared/deck-kit.js"></script>
+<script>
+  const stage = document.getElementById('stage');
+  const spd = document.getElementById('spd');
+  const amp = document.getElementById('amp');
+  const spdV = document.getElementById('spdV');
+  const ampV = document.getElementById('ampV');
+  const rs = document.getElementById('rs');
+  const ra = document.getElementById('ra');
+  const core = document.getElementById('core');
+
+  function apply() {
+    const s = (parseFloat(spd.value) / 100).toFixed(2);
+    const a = (parseFloat(amp.value) / 100).toFixed(2);
+    stage.style.setProperty('--spd', s);
+    stage.style.setProperty('--amp', a);
+    spdV.textContent = s + '×';
+    ampV.textContent = a + '×';
+    rs.textContent = s;
+    ra.textContent = a;
+  }
+  spd.oninput = apply;
+  amp.oninput = apply;
+  document.getElementById('glow').onchange = (e) => stage.classList.toggle('glow', e.target.checked);
+  document.getElementById('grid').onchange = (e) => stage.classList.toggle('grid', e.target.checked);
+  document.getElementById('pulse').onclick = () => {
+    core.classList.remove('impulse');
+    void core.offsetWidth;
+    core.classList.add('impulse');
+    setTimeout(() => core.classList.remove('impulse'), 900);
+  };
+
+  Deck.onStep((step) => {
+    if (step >= 1) { spd.value = 180; amp.value = 130; }
+    if (step >= 2) { spd.value = 300; amp.value = 180; document.getElementById('glow').checked = true; stage.classList.add('glow'); }
+    if (step < 1) { spd.value = 100; amp.value = 100; }
+    if (step < 2) { document.getElementById('glow').checked = false; stage.classList.remove('glow'); }
+    apply();
+  });
+</script>
+</body></html>

@@ -1,0 +1,91 @@
+{
+  "name": "presenterdeck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dual-screen presentation tool: PPT live show (PowerPoint/WPS COM) + HTML deck playback with presenter view",
+  "main": "src/main/main.js",
+  "author": "Presenterdeck",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "spike:overlay": "electron spike/overlay-over-ppt.js",
+    "pack": "electron-builder --win portable",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.presenterdeck.app",
+    "productName": "PresenterDeck",
+    "asar": true,
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "tools/switch.ps1", "to": "tools/switch.ps1" },
+      {
+        "from": "native",
+        "to": "native",
+        "filter": [
+          "*.ps1"
+        ]
+      },
+      {
+        "from": "examples",
+        "to": "examples"
+      },
+      {
+        "from": "docs",
+        "to": "docs"
+      },
+      {
+        "from": "skills",
+        "to": "skills"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable"
+        },
+        {
+          "target": "zip"
+        }
+      ],
+      "artifactName": "PresenterDeck-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "PresenterDeck-${version}-portable.exe"
+    },
+    "extraFiles": [
+      {
+        "from": "dist-extra/启动.cmd",
+        "to": "启动.cmd"
+      },
+      {
+        "from": "dist-extra/diagnose-launch.cmd",
+        "to": "diagnose-launch.cmd"
+      },
+      {
+        "from": "dist-extra/创建快捷方式.cmd",
+        "to": "创建快捷方式.cmd"
+      },
+      {
+        "from": "start-presenterdeck.ps1",
+        "to": "start-presenterdeck.ps1"
+      },
+      {
+        "from": "diagnose-launch.ps1",
+        "to": "diagnose-launch.ps1"
+      },
+      {
+        "from": "make-launcher-shortcut.ps1",
+        "to": "make-launcher-shortcut.ps1"
+      }
+    ]
+  }
+}

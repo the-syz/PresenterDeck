@@ -1,0 +1,9 @@
+{
+  "title": "最小可用演示",
+  "size": { "width": 1280, "height": 720 },
+  "slides": [
+    { "src": "slides/01.html", "notes": "开场：一句话说明这份演示只做三件事。", "fullscreen": true },
+    { "src": "slides/02.html", "notes": "这一页有三步：先讲问题，再讲做法，最后讲结果。按右键或空格逐条出现。", "steps": 3 },
+    { "src": "slides/03.html", "notes": "结束页：留 10 秒回答提问，然后说“谢谢”。" }
+  ]
+}

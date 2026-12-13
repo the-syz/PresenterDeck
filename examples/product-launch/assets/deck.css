@@ -1,0 +1,104 @@
+/* Shared theme for the example deck – also the reference style for AI-generated decks. */
+:root {
+  --bg: #0b1020;
+  --bg2: #121a33;
+  --ink: #eaf0ff;
+  --muted: #93a0c2;
+  --accent: #5ad1ff;
+  --accent2: #ffb454;
+  --good: #4ade80;
+  --bad: #ff6b6b;
+  --line: rgba(255, 255, 255, .12);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background:
+    radial-gradient(1200px 700px at 12% -10%, #1c2b55 0%, transparent 60%),
+    radial-gradient(900px 600px at 110% 120%, #24123a 0%, transparent 55%),
+    var(--bg);
+  color: var(--ink);
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+.slide {
+  width: 100%; height: 100%; padding: 56px 76px;
+  display: flex; flex-direction: column; justify-content: center;
+  position: relative;
+}
+.slide.fs { padding: 0; }
+.kicker {
+  font-size: 18px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 18px;
+}
+h1 { font-size: 74px; line-height: 1.08; margin: 0 0 22px; font-weight: 800; letter-spacing: -.02em; }
+h2 { font-size: 46px; margin: 0 0 26px; font-weight: 800; letter-spacing: -.01em; }
+h3 { font-size: 26px; margin: 0 0 10px; }
+p, li { font-size: 24px; line-height: 1.55; color: #d7e0f7; }
+.lead { font-size: 30px; color: var(--muted); max-width: 900px; }
+.grid { display: grid; gap: 22px; }
+.g2 { grid-template-columns: 1fr 1fr; }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+.card {
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px;
+}
+.card .num { font-size: 15px; color: var(--accent); font-weight: 800; letter-spacing: .18em; }
+.card h3 { margin: 8px 0 8px; }
+.card p { font-size: 19px; color: var(--muted); margin: 0; }
+.footer {
+  position: absolute; left: 76px; right: 76px; bottom: 26px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 15px; color: rgba(147,160,194,.75); border-top: 1px solid var(--line); padding-top: 14px;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+  background: rgba(90,209,255,.12); border: 1px solid rgba(90,209,255,.35); color: var(--accent);
+  font-size: 16px; font-weight: 700;
+}
+/* progressive reveal driven by deck-kit: [data-step="n"] appears at step n */
+[data-step] { opacity: 0; transform: translateY(10px); transition: opacity .35s ease, transform .35s ease; }
+[data-step].pd-on { opacity: 1; transform: none; }
+/* chart */
+.chart { display: flex; align-items: flex-end; gap: 26px; height: 320px; margin-top: 18px; }
+.bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; }
+.bar .fill {
+  width: 100%; border-radius: 12px 12px 4px 4px;
+  background: linear-gradient(180deg, var(--accent), #2a6f9e);
+  box-shadow: 0 10px 40px rgba(90,209,255,.25);
+  transition: height .5s ease;
+}
+.bar .fill.alt { background: linear-gradient(180deg, var(--accent2), #9a5b12); box-shadow: 0 10px 40px rgba(255,180,84,.2); }
+.bar .val { font-size: 22px; font-weight: 800; }
+.bar .lab { font-size: 17px; color: var(--muted); }
+/* fullscreen statement */
+.statement {
+  height: 100%; display: grid; place-items: center; text-align: center;
+  background: linear-gradient(140deg, #0d1430, #2b1440 60%, #0d1430);
+}
+.statement h1 { font-size: 96px; margin: 0; }
+.statement p { font-size: 30px; color: var(--accent); margin-top: 18px; }
+/* interaction */
+.hotspot { cursor: pointer; border-color: rgba(90,209,255,.5); }
+.hotspot:hover { background: rgba(90,209,255,.12); }
+.panel {
+  position: absolute; right: 76px; bottom: 96px; width: 520px; padding: 24px 26px;
+  background: #101a35; border: 1px solid rgba(90,209,255,.4); border-radius: 16px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .25s ease;
+}
+.panel.show { opacity: 1; pointer-events: auto; }
+.panel h3 { margin-top: 0; }
+.hint { position: absolute; right: 76px; top: 30px; font-size: 15px; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: 20px; }
+th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 700; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; }
+td.yes { color: var(--good); font-weight: 800; }
+td.no { color: var(--bad); }
+code { font-family: "Cascadia Code", Consolas, monospace; background: rgba(255,255,255,.08); padding: 2px 8px; border-radius: 6px; font-size: .9em; }
+.timeline { display: flex; gap: 0; margin-top: 30px; }
+.tl { flex: 1; position: relative; padding-right: 18px; }
+.tl::before { content: ""; position: absolute; left: 0; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.tl::after { content: ""; position: absolute; left: 16px; top: 17px; right: 16px; height: 2px; background: var(--line); }
+.tl:last-child::after { display: none; }
+.tl .when { margin: 28px 0 4px; font-size: 15px; color: var(--accent); font-weight: 800; letter-spacing: .1em; }
+.tl .what { font-size: 20px; line-height: 1.4; }

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>PresenterDeck</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="adminBanner" class="banner banner-warn" hidden>
+  <div class="banner-main">
+    <strong>当前以“管理员权限”运行，Windows 会拒绝把文件从资源管理器拖进来（光标显示禁止）</strong>
+    <span>这是 Windows 的 UIPI 限制，程序无法绕过。请关闭后用<b>普通权限</b>重新打开；临时也可以：在资源管理器里<b>复制</b>文件，回到本窗口按 <b>Ctrl+V</b>，或点“选择文件…”。</span>
+  </div>
+  <div class="banner-actions"><button id="adminPasteBtn" class="ghost">从剪贴板载入</button></div>
+</div>
+<div id="dropMask" hidden>
+  <div class="drop-card">
+    <div class="drop-icon">⤵</div>
+    <div class="drop-title">松手即可载入</div>
+    <div class="drop-sub">支持：.pptx/.ppt 演示文稿 · 网页演示文件夹（含 deck.json 或 index.html）· .pdf</div>
+  </div>
+</div>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">PD</div>
+      <div class="brand-text">
+        <strong>PresenterDeck</strong>
+        <span>PPT · 网页 双屏演示</span>
+      </div>
+    </div>
+    <div class="display-pill" id="displayPill">正在检测显示器…</div>
+    <div class="top-actions">
+      <button class="ghost" id="refreshBtn">刷新屏幕</button>
+      <button class="ghost" id="swapBtn">交换屏幕</button>
+      <button class="ghost" id="settingsBtn">设置</button>
+    </div>
+  </header>
+
+  <div class="banner warn" id="mirrorBanner" hidden>
+    <div class="banner-main">
+      <strong id="mirrorTitle">当前是“复制”显示模式</strong>
+      <span id="mirrorText"></span>
+    </div>
+    <div class="banner-actions">
+      <button id="mirrorTryBtn">尝试切到扩展</button>
+      <button class="ghost" id="mirrorAskBtn" hidden>改回每次询问</button>
+      <button class="ghost" id="mirrorDismissBtn">这次算了</button>
+    </div>
+  </div>
+
+  <div class="banner" id="pptBanner" hidden>
+    <div class="banner-main">
+      <strong id="pptBannerTitle">PowerPoint 没能启动</strong>
+      <span id="pptBannerText"></span>
+    </div>
+    <div class="banner-actions">
+      <button id="pptAttachBtn">重新接入已打开的 PowerPoint</button>
+      <button class="ghost" id="pptPdfBtn">改播 PDF…</button>
+      <button class="ghost" id="pptDiagBtn">复制诊断信息</button>
+      <button class="ghost" id="pptDismissBtn">忽略</button>
+    </div>
+  </div>
+
+  <main class="grid">
+    <section class="card">
+      <h2><em>1</em> 选择内容</h2>
+      <div class="source" id="srcPpt">
+        <div class="src-head">
+          <span class="badge">PPT</span>
+          <div>
+            <div class="src-title">PowerPoint / WPS 演示文稿</div>
+            <div class="src-desc">用 Office 真放映，保留动画与切换效果</div>
+          </div>
+        </div>
+        <div class="src-path" id="pptPath">未选择文件</div>
+        <div class="src-actions">
+          <button id="pickPptBtn">选择文件…</button>
+          <button id="pastePptBtn" class="ghost" title="在资源管理器复制文件后点这里">粘贴载入</button>
+          <button id="clearPptBtn" class="ghost" title="清空这个位置">清除</button>
+        </div>
+      </div>
+      <div class="source" id="srcHtml">
+        <div class="src-head">
+          <span class="badge alt">HTML</span>
+          <div>
+            <div class="src-title">网页演示文件夹</div>
+            <div class="src-desc">含 deck.json 的分页网页，或 reveal.js 演示</div>
+          </div>
+        </div>
+        <div class="src-path" id="deckPath">未选择文件夹</div>
+        <div class="src-actions">
+          <button id="pickDeckBtn">选择文件夹…</button>
+          <button id="pickPdfBtn" class="ghost">播放 PDF…</button>
+          <button id="pasteDeckBtn" class="ghost" title="在资源管理器复制文件夹后点这里">粘贴载入</button>
+          <button id="clearDeckBtn" class="ghost" title="清空这个位置">清除</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><em>2</em> 屏幕分配</h2>
+      <div class="screen-list" id="screenList"></div>
+      <div class="field">
+        <label for="audienceSel">观众屏（全屏播放）</label>
+        <select id="audienceSel"></select>
+      </div>
+      <div class="field">
+        <label for="presenterSel">演讲者屏</label>
+        <select id="presenterSel"></select>
+      </div>
+      <p class="hint" id="screenHint"></p>
+    </section>
+
+    <section class="card show-card">
+      <h2><em>3</em> 开始演示</h2>
+      <div class="start-row">
+        <button class="primary big" id="startBtn">开始放映</button>
+        <button class="danger" id="stopBtn" hidden>结束放映</button>
+      </div>
+      <div class="live" id="liveBox" hidden>
+        <div class="live-head">
+          <span class="dot"></span>
+          <span id="liveTitle">演示进行中</span>
+          <span class="live-page" id="livePage"></span>
+        </div>
+        <div class="live-notes" id="liveNotes"></div>
+        <div class="live-controls">
+          <button data-act="prev">上一页</button>
+          <button data-act="next">下一页</button>
+          <button data-act="presenter">演讲者视图</button>
+          <button data-act="black">黑屏</button>
+          <button data-act="ink">画笔</button>
+          <button data-act="clear">清除</button>
+        </div>
+      </div>
+      <p class="hint">播放中：→ / 空格 下一页，← 上一页。PPT 由 PowerPoint 自己响应按键，软件会同步页码。</p>
+    </section>
+  </main>
+
+  <aside class="settings" id="settingsPanel" hidden>
+    <div class="settings-head"><strong>设置</strong><button class="ghost small" id="closeSettings">关闭</button></div>
+    <label class="toggle"><input type="checkbox" id="setPresenterSingle" /> 单屏时也显示演讲者窗口（悬浮）</label>
+    <label class="toggle"><input type="checkbox" id="setInteractMirror" /> 交互时只在观众屏执行（演讲者预览保持不变）</label>
+    <div class="field">
+      <label for="setMirror">镜像显示时</label>
+      <select id="setMirror">
+        <option value="ask">每次询问，可临时切扩展</option>
+        <option value="switch">自动临时切扩展</option>
+        <option value="stay">保持镜像，只用一块屏</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="setEngine">PPT 引擎</label>
+      <select id="setEngine">
+        <option value="auto">自动（优先 PowerPoint，其次 WPS）</option>
+        <option value="powerpoint">只用 PowerPoint</option>
+        <option value="wps">只用 WPS</option>
+      </select>
+    </div>
+    <label class="toggle"><input type="checkbox" id="setPptLive" /> 启用 PPT 真放映（实验：要拉起 PowerPoint，启动较慢）</label>
+    <label class="toggle"><input type="checkbox" id="setRestore" /> 演示结束恢复原来的显示模式</label>
+    <div class="field">
+      <label for="setNotesFont">演讲者视图备注字号</label>
+      <input type="range" id="setNotesFont" min="14" max="34" step="1" />
+    </div>
+    <p class="hint">镜像模式说明：Windows 在“复制”模式下只有一个虚拟桌面，程序无法把两个窗口分别放到两块物理屏上，因此需要临时切换成“扩展”。</p>
+  </aside>
+
+  <div class="toast" id="toast" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

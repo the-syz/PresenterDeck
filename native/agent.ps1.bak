@@ -1,0 +1,567 @@
+$ErrorActionPreference = 'Stop'
+[Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+$OutputEncoding = [Console]::OutputEncoding
+
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public class PD {
+    public delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr h, out int pid);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder sb, int n);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder sb, int n);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    [DllImport("user32.dll")] public static extern IntPtr GetDesktopWindow();
+    [DllImport("user32.dll")] public static extern IntPtr GetWindowDC(IntPtr h);
+    [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll")] public static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, int rop);
+    [DllImport("user32.dll")] public static extern bool EnumDisplayDevices(string dev, uint i, ref DISPLAY_DEVICE dd, uint flags);
+    [DllImport("user32.dll")] public static extern int SetDisplayConfig(uint pc, IntPtr paths, uint mc, IntPtr modes, uint flags);
+
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+    public struct DISPLAY_DEVICE {
+        public int cb;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string DeviceName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceString;
+        public int StateFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceID;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceKey;
+    }
+
+    public static string Cls(IntPtr h) { var sb = new StringBuilder(256); GetClassName(h, sb, 256); return sb.ToString(); }
+    public static string Title(IntPtr h) { var sb = new StringBuilder(512); GetWindowText(h, sb, 512); return sb.ToString(); }
+    public static string RectStr(IntPtr h) { RECT r; if (!GetWindowRect(h, out r)) return "n/a"; return string.Format("{0},{1},{2},{3}", r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top); }
+    public static int[] RectArr(IntPtr h) { RECT r; GetWindowRect(h, out r); return new int[] { r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top }; }
+
+    public static IntPtr FindByClass(string cls, bool visibleOnly) {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows(delegate(IntPtr h, IntPtr l) {
+            if (Cls(h) != cls) return true;
+            if (visibleOnly && !IsWindowVisible(h)) return true;
+            found = h; return false;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public static IntPtr FindShowForPids(int[] pids) {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows(delegate(IntPtr h, IntPtr l) {
+            if (Cls(h) != "screenClass") return true;
+            int p; GetWindowThreadProcessId(h, out p);
+            for (int i = 0; i < pids.Length; i++) {
+                if (pids[i] == p) { found = h; return false; }
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public static int CountActiveMonitors() {
+        int count = 0;
+        var adapters = new System.Collections.Generic.List<string>();
+        uint i = 0;
+        while (true) {
+            DISPLAY_DEVICE dd = new DISPLAY_DEVICE();
+            dd.cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+            if (!EnumDisplayDevices(null, i, ref dd, 0)) break;
+            bool attached = (dd.StateFlags & 0x1) != 0;
+            if (attached) adapters.Add(dd.DeviceName);
+            i++;
+        }
+        foreach (var a in adapters) {
+            uint j = 0;
+            while (true) {
+                DISPLAY_DEVICE md = new DISPLAY_DEVICE();
+                md.cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+                if (!EnumDisplayDevices(a, j, ref md, 0)) break;
+                bool active = (md.StateFlags & 0x1) != 0;
+                if (active) count++;
+                j++;
+            }
+        }
+        return count;
+    }
+
+    public static int SetTopology(uint flags) {
+        return SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, flags);
+    }
+
+    public static string Capture(IntPtr hwnd, string path, int maxW) {
+        RECT r; GetWindowRect(hwnd, out r);
+        int w = r.Right - r.Left, h = r.Bottom - r.Top;
+        if (w <= 0 || h <= 0) return "bad-rect";
+        int tw = w, th = h;
+        if (maxW > 0 && w > maxW) { th = (int)Math.Round((double)h * maxW / w); tw = maxW; }
+        using (var bmp = new System.Drawing.Bitmap(tw, th)) {
+            using (var g = System.Drawing.Graphics.FromImage(bmp)) {
+                IntPtr hdc = g.GetHdc();
+                bool ok = PrintWindow(hwnd, hdc, 2);
+                g.ReleaseHdc(hdc);
+                if (!ok) {
+                    IntPtr desk = GetWindowDC(IntPtr.Zero);
+                    using (var g2 = System.Drawing.Graphics.FromImage(bmp)) {
+                        IntPtr hdc2 = g2.GetHdc();
+                        BitBlt(hdc2, 0, 0, tw, th, desk, r.Left, r.Top, 0x00CC0020);
+                        g2.ReleaseHdc(hdc2);
+                    }
+                    ReleaseDC(IntPtr.Zero, desk);
+                }
+            }
+            bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+        }
+        return tw + "x" + th;
+    }
+}
+"@
+
+$Script:State = @{
+    com = $null
+    kind = ''
+    pres = $null
+    path = ''
+    notes = @()
+    slideCount = 0
+    slideWidth = 0
+    slideHeight = 0
+    showPid = 0
+}
+
+function Write-Resp($obj) {
+    $json = $obj | ConvertTo-Json -Compress -Depth 8
+    [Console]::Out.WriteLine($json)
+    [Console]::Out.Flush()
+}
+
+function Write-Ok($id, $result) { Write-Resp @{ id = $id; ok = $true; result = $result } }
+function Write-Err($id, $msg) { Write-Resp @{ id = $id; ok = $false; error = [string]$msg } }
+
+function Get-PptProcess {
+    $names = @('POWERPNT', 'wps', 'wpp', 'wpsppt')
+    $procs = @()
+    foreach ($n in $names) { $procs += @(Get-Process -Name $n -ErrorAction SilentlyContinue) }
+    return $procs
+}
+
+function Get-ComApp {
+    if ($Script:State.com -ne $null) { return $Script:State.com }
+    $errs = @()
+    foreach ($progId in @('PowerPoint.Application', 'Kwpp.Application')) {
+        try {
+            $a = New-Object -ComObject $progId
+            $Script:State.com = $a
+            $Script:State.kind = if ($progId -like 'Kwpp*') { 'wps' } else { 'powerpoint' }
+            try { $a.Visible = -1 } catch {}
+            return $a
+        } catch {
+            $errs += ($progId + ': ' + $_.Exception.Message)
+        }
+    }
+    throw ("no presentation engine: " + ($errs -join ' | '))
+}
+
+function Close-Pres {
+    if ($Script:State.pres -ne $null) {
+        try { $Script:State.pres.Close() } catch {}
+    }
+    $Script:State.pres = $null
+    $Script:State.path = ''
+    $Script:State.notes = @()
+    $Script:State.slideCount = 0
+}
+
+function Get-Notes($pres) {
+    $notes = @()
+    $count = $pres.Slides.Count
+    for ($i = 1; $i -le $count; $i++) {
+        $text = ''
+        try {
+            $slide = $pres.Slides.Item($i)
+            $np = $slide.NotesPage
+            $countShapes = $np.Shapes.Count
+            for ($s = 1; $s -le $countShapes; $s++) {
+                $shape = $np.Shapes.Item($s)
+                if ($shape.HasTextFrame -and $shape.TextFrame.HasText) {
+                    $t = $shape.TextFrame.TextRange.Text
+                    if ($shape.Type -eq 14 -or $shape.Name -match 'Notes') { $text = $t }
+                }
+            }
+            if ($text -eq '') {
+                try { $text = $np.Shapes.Placeholders.Item(2).TextFrame.TextRange.Text } catch {}
+            }
+        } catch {}
+        if ($text -ne $null) { $text = ($text -replace "\r", "`n").Trim() }
+        $notes += $text
+    }
+    return ,$notes
+}
+
+function Cmd-Ping {
+    return @{ pong = $true; kind = $Script:State.kind; pid = $PID }
+}
+
+function Cmd-Displays {
+    $screens = @()
+    $primary = -1
+    $i = 0
+    foreach ($s in [System.Windows.Forms.Screen]::AllScreens) {
+        $screens += @{
+            index = $i
+            device = $s.DeviceName
+            primary = $s.Primary
+            x = $s.Bounds.X
+            y = $s.Bounds.Y
+            width = $s.Bounds.Width
+            height = $s.Bounds.Height
+            scale = 1.0
+        }
+        if ($s.Primary) { $primary = $i }
+        $i++
+    }
+    try {
+        Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class DpiQ {
+    [DllImport("shcore.dll")] public static extern int GetDpiForMonitor(IntPtr hmon, int type, out uint dpiX, out uint dpiY);
+    [DllImport("user32.dll")] public static extern IntPtr MonitorFromPoint(POINT pt, uint flags);
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    public static double Scale(int x, int y) {
+        try {
+            POINT p; p.X = x; p.Y = y;
+            IntPtr h = MonitorFromPoint(p, 2);
+            uint dx, dy;
+            if (GetDpiForMonitor(h, 0, out dx, out dy) == 0 && dx > 0) return dx / 96.0;
+        } catch {}
+        return 1.0;
+    }
+}
+"@ -ErrorAction SilentlyContinue
+    } catch {}
+    foreach ($sc in $screens) {
+        try { $sc.scale = [DpiQ]::Scale(($sc.x + 4), ($sc.y + 4)) } catch {}
+    }
+    $monitors = 0
+    try { $monitors = [PD]::CountActiveMonitors() } catch {}
+    return @{
+        screens = $screens
+        primary = $primary
+        monitorCount = $monitors
+        screenCount = $screens.Count
+        mirrored = ($monitors -gt $screens.Count)
+    }
+}
+
+function Cmd-Topology($mode) {
+    $map = @{ extend = 0x1; clone = 0x4; internal = 0x2; external = 0x8 }
+    if (-not $map.ContainsKey($mode)) { throw "unknown topology: $mode" }
+    $flags = [uint32]($map[$mode] -bor 0x80)
+    $rc = [PD]::SetTopology($flags)
+    Start-Sleep -Milliseconds 1800
+    $after = Cmd-Displays
+    return @{ rc = $rc; ok = ($rc -eq 0); displays = $after }
+}
+
+function Cmd-Open($args) {
+    $path = [string]$args.path
+    if (-not (Test-Path -LiteralPath $path)) { throw "file not found: $path" }
+    $app = Get-ComApp
+    Close-Pres
+    $pres = $app.Presentations.Open($path, $true, $false, $true)
+    $Script:State.pres = $pres
+    $Script:State.path = (Resolve-Path -LiteralPath $path).Path
+    $Script:State.slideCount = $pres.Slides.Count
+    $Script:State.slideWidth = $pres.PageSetup.SlideWidth
+    $Script:State.slideHeight = $pres.PageSetup.SlideHeight
+    $Script:State.notes = Get-Notes $pres
+    try { $pres.SlideShowSettings.ShowPresenterView = 0 } catch {}
+    $title = ''
+    try { $title = $pres.Name } catch {}
+    return @{
+        app = $Script:State.kind
+        slides = $Script:State.slideCount
+        width = $Script:State.slideWidth
+        height = $Script:State.slideHeight
+        notes = $Script:State.notes
+        title = $title
+        path = $Script:State.path
+    }
+}
+
+function Get-ShowView {
+    if ($Script:State.pres -eq $null) { return $null }
+    try {
+        $w = $Script:State.pres.SlideShowWindow
+        if ($w -eq $null) { return $null }
+        return $w.View
+    } catch { return $null }
+}
+
+function Cmd-Play($args) {
+    $pres = $Script:State.pres
+    if ($pres -eq $null) { throw "no presentation open" }
+    $ss = $pres.SlideShowSettings
+    try { $ss.ShowPresenterView = 0 } catch {}
+    try { $ss.LoopUntilStopped = 0 } catch {}
+    $sw = $ss.Run()
+    Start-Sleep -Milliseconds 900
+
+    $pids = @()
+    foreach ($p in (Get-PptProcess)) { $pids += $p.Id }
+    $hwnd = [PD]::FindShowForPids([int[]]$pids)
+    if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [PD]::FindByClass('screenClass', $true) }
+    if ($hwnd -ne [IntPtr]::Zero) {
+        if ($args.bounds -ne $null) {
+            $b = $args.bounds
+            [PD]::SetWindowPos($hwnd, [IntPtr]::Zero, [int]$b.x, [int]$b.y, [int]$b.width, [int]$b.height, 0x0040) | Out-Null
+        }
+        [PD]::ShowWindow($hwnd, 5) | Out-Null
+        [PD]::SetForegroundWindow($hwnd) | Out-Null
+    }
+    $rect = [PD]::RectStr($hwnd)
+    return @{ hwnd = [int64]$hwnd; rect = $rect; pid = $pids }
+}
+
+function Get-Position {
+    $v = Get-ShowView
+    if ($v -eq $null) { return 0 }
+    try { return [int]$v.CurrentShowPosition } catch { return 0 }
+}
+
+function Cmd-Status {
+    $v = Get-ShowView
+    $running = $false
+    $state = -1
+    if ($v -ne $null) {
+        try { $state = [int]$v.State } catch {}
+        $running = ($state -eq 1)
+    }
+    return @{
+        running = $running
+        state = $state
+        position = (Get-Position)
+        total = $Script:State.slideCount
+        path = $Script:State.path
+        kind = $Script:State.kind
+    }
+}
+
+function Cmd-Goto($args) {
+    $pres = $Script:State.pres
+    if ($pres -eq $null) { throw "no presentation open" }
+    $v = Get-ShowView
+    if ($v -eq $null) { throw "not presenting" }
+    $idx = [int]$args.index
+    if ($idx -lt 1) { $idx = 1 }
+    if ($idx -gt $Script:State.slideCount) { $idx = $Script:State.slideCount }
+    $v.GotoSlide($idx)
+    Start-Sleep -Milliseconds 120
+    return @{ position = (Get-Position) }
+}
+
+function Cmd-Next {
+    $v = Get-ShowView
+    if ($v -eq $null) { throw "not presenting" }
+    $v.Next()
+    Start-Sleep -Milliseconds 100
+    return @{ position = (Get-Position) }
+}
+
+function Cmd-Prev {
+    $v = Get-ShowView
+    if ($v -eq $null) { throw "not presenting" }
+    $v.Previous()
+    Start-Sleep -Milliseconds 100
+    return @{ position = (Get-Position) }
+}
+
+function Cmd-Stop {
+    if ($Script:State.pres -ne $null) {
+        try { $Script:State.pres.SlideShowWindow.View.Exit() } catch {}
+    }
+    return @{ stopped = $true }
+}
+
+function Cmd-Notes {
+    $idx = [int]$args.index
+    if ($idx -ge 1 -and $idx -le $Script:State.notes.Count) {
+        return @{ text = [string]$Script:State.notes[$idx - 1] }
+    }
+    return @{ text = '' }
+}
+
+function Cmd-Thumbs($args) {
+    $pres = $Script:State.pres
+    if ($pres -eq $null) { throw "no presentation open" }
+    $outDir = [string]$args.outDir
+    if (-not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
+    $w = 960; $h = 540
+    if ($args.width -ne $null) { $w = [int]$args.width }
+    if ($args.height -ne $null) { $h = [int]$args.height }
+    $files = @()
+    $n = $pres.Slides.Count
+    for ($i = 1; $i -le $n; $i++) {
+        $file = Join-Path $outDir ("slide-{0:D3}.png" -f $i)
+        $ok = $false
+        try {
+            $pres.Slides.Item($i).Export($file, 'PNG', $w, $h)
+            $ok = (Test-Path -LiteralPath $file)
+        } catch {}
+        $files += @{ index = $i; file = $file; ok = $ok }
+    }
+    return @{ files = $files; width = $w; height = $h }
+}
+
+function Cmd-Pdf($args) {
+    $pres = $Script:State.pres
+    if ($pres -eq $null) { throw "no presentation open" }
+    $out = [string]$args.outPath
+    $dir = Split-Path -Parent $out
+    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force }
+    $done = $false
+    try {
+        $pres.SaveAs($out, 32)
+        $done = (Test-Path -LiteralPath $out)
+    } catch {}
+    if (-not $done) {
+        try {
+            $pres.ExportAsFixedFormat($out, 2, 0, 1, 0, 1, 0, -1, 0, 0, -1, 0, 0)
+            $done = (Test-Path -LiteralPath $out)
+        } catch {}
+    }
+    if (-not $done) { throw "pdf export failed" }
+    return @{ file = $out; size = (Get-Item -LiteralPath $out).Length }
+}
+
+function Cmd-Close {
+    Close-Pres
+    if ($Script:State.com -ne $null) {
+        try { $Script:State.com.Quit() } catch {}
+    }
+    $Script:State.com = $null
+    $Script:State.kind = ''
+    return @{ closed = $true }
+}
+
+function Cmd-FindShow {
+    $pids = @()
+    foreach ($p in (Get-PptProcess)) { $pids += $p.Id }
+    if ($args.pid -ne $null) { $pids = @([int]$args.pid) }
+    $hwnd = [PD]::FindShowForPids([int[]]$pids)
+    if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [PD]::FindByClass('screenClass', $true) }
+    return @{ hwnd = [int64]$hwnd; rect = [PD]::RectStr($hwnd); cls = 'screenClass' }
+}
+
+function Cmd-MoveShow($args) {
+    $hwnd = [IntPtr][int64]$args.hwnd
+    if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [PD]::FindByClass('screenClass', $true) }
+    $b = $args.bounds
+    [PD]::SetWindowPos($hwnd, [IntPtr]::Zero, [int]$b.x, [int]$b.y, [int]$b.width, [int]$b.height, 0x0040) | Out-Null
+    [PD]::ShowWindow($hwnd, 5) | Out-Null
+    [PD]::SetForegroundWindow($hwnd) | Out-Null
+    return @{ hwnd = [int64]$hwnd; rect = [PD]::RectStr($hwnd) }
+}
+
+function Cmd-Focus($args) {
+    $hwnd = [IntPtr][int64]$args.hwnd
+    [PD]::ShowWindow($hwnd, 9) | Out-Null
+    [PD]::SetForegroundWindow($hwnd) | Out-Null
+    return @{ hwnd = [int64]$hwnd }
+}
+
+function Cmd-Capture($args) {
+    $hwnd = [IntPtr][int64]$args.hwnd
+    if ($hwnd -eq [IntPtr]::Zero) { throw "bad hwnd" }
+    $path = [string]$args.path
+    $maxW = 0
+    if ($args.maxWidth -ne $null) { $maxW = [int]$args.maxWidth }
+    $size = [PD]::Capture($hwnd, $path, $maxW)
+    $ok = (Test-Path -LiteralPath $path) -and ((Get-Item -LiteralPath $path).Length -gt 1024)
+    return @{ file = $path; size = $size; ok = $ok }
+}
+
+function Cmd-Windows {
+    $list = @()
+    $found = @()
+    [void][PD]::EnumWindows({
+        param($h, $l)
+        $cls = [PD]::Cls($h)
+        if ([PD]::IsWindowVisible($h)) {
+            $rect = [PD]::RectArr($h)
+            if ($rect[2] -gt 100 -and $rect[3] -gt 100) {
+                $script:found += @{ hwnd = [int64]$h; cls = $cls; title = [PD]::Title($h); rect = $rect }
+            }
+        }
+        return $true
+    }, [IntPtr]::Zero)
+    return @{ windows = $script:found }
+}
+
+$script:found = @()
+
+function Dispatch($req) {
+    $cmd = [string]$req.cmd
+    $a = @{}
+    if ($req.args -ne $null) { $a = $req.args }
+    switch ($cmd) {
+        'ping'      { Cmd-Ping }
+        'displays'  { Cmd-Displays }
+        'topology'  { Cmd-Topology $a.mode }
+        'open'      { Cmd-Open $a }
+        'play'      { Cmd-Play $a }
+        'status'    { Cmd-Status }
+        'goto'      { Cmd-Goto $a }
+        'next'      { Cmd-Next }
+        'prev'      { Cmd-Prev }
+        'stop'      { Cmd-Stop }
+        'notes'     { Cmd-Notes $a }
+        'thumbs'    { Cmd-Thumbs $a }
+        'pdf'       { Cmd-Pdf $a }
+        'close'     { Cmd-Close }
+        'findshow'  { Cmd-FindShow $a }
+        'moveshow'  { Cmd-MoveShow $a }
+        'focus'     { Cmd-Focus $a }
+        'capture'   { Cmd-Capture $a }
+        'windows'   { Cmd-Windows }
+        default     { throw ("unknown command: " + $cmd) }
+    }
+}
+
+Write-Resp @{ id = 0; ok = $true; result = @{ ready = $true; pid = $PID; kind = 'agent' } }
+
+while ($true) {
+    $line = [Console]::In.ReadLine()
+    if ($line -eq $null) { break }
+    $line = $line.Trim()
+    if ($line -eq '') { continue }
+    $req = $null
+    try {
+        $req = $line | ConvertFrom-Json
+    } catch {
+        Write-Err 0 ("bad json: " + $_.Exception.Message)
+        continue
+    }
+    $id = 0
+    if ($req.id -ne $null) { $id = $req.id }
+    try {
+        $result = Dispatch $req
+        Write-Ok $id $result
+    } catch {
+        $msg = $_.Exception.Message
+        Write-Err $id ($msg + ' @ ' + $_.InvocationInfo.ScriptLineNumber)
+    }
+}

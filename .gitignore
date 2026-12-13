@@ -1,0 +1,35 @@
+# Dependencies and build output
+/node_modules/
+/dist/
+/.staging/
+
+# Local application profiles and caches
+/.userdata*/
+__pycache__/
+*.pyc
+
+# Runtime process state and logs
+*.log
+*.pid
+*.port
+*.lnk
+/native/agent-request.json
+/native/launch.json
+/native/req.json
+/native/ds-out.txt
+/native/run-args.txt
+/test/switch-req.json
+/test/switch-out.json
+
+# Generated screenshots, test profiles and extracted old builds
+/test/*.png
+/test/thumbs/
+/test/ro-profile/
+/test/aclfix-target/
+/test/asar-old/
+
+# Local editor and OS files
+/.vscode/
+/.idea/
+Thumbs.db
+Desktop.ini

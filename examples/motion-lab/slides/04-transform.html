@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>元素变化</title>
+<meta name="deck-title" content="元素变化">
+<meta name="deck-steps" content="3">
+<link rel="stylesheet" href="/assets/deck.css">
+<style>
+  .grid { grid-template-columns: 1.05fr 1fr 1fr; align-items: stretch; margin-top: 10px; }
+  .cell { display: flex; flex-direction: column; gap: 10px; }
+
+  /* 3D 翻转 */
+  .flip { perspective: 900px; height: 214px; cursor: pointer; }
+  .flip .inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+    transition: transform .9s cubic-bezier(.2,.8,.2,1); }
+  .flip.on .inner { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; border-radius: 16px; padding: 18px; backface-visibility: hidden;
+    display: flex; flex-direction: column; justify-content: center; }
+  .front { background: linear-gradient(135deg, #123a6b, #1d2b55); border: 1px solid rgba(90,209,255,.35); }
+  .back { background: linear-gradient(135deg, #2a1b4d, #3b1a5e); border: 1px solid rgba(168,85,247,.45);
+    transform: rotateY(180deg); }
+  .face h3 { margin: 0 0 8px; font-size: 18px; }
+  .face p { margin: 0; font-size: 12.5px; color: #a9b6d6; line-height: 1.6; }
+
+  /* SVG 描边 */
+  .draw { height: 214px; display: grid; place-items: center; }
+  .draw svg { width: 240px; height: 170px; overflow: visible; }
+  .draw path { fill: none; stroke-width: 2.4; stroke-linecap: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1; pathLength: 1;
+    transition: stroke-dashoffset 1.6s cubic-bezier(.3,.7,.2,1), stroke .6s ease; }
+  .draw.pd-on path { stroke-dashoffset: 0; }
+  .draw .p1 { stroke: #5ad1ff; }
+  .draw .p2 { stroke: #a855f7; transition-delay: .12s; }
+  .draw .p3 { stroke: #ffb454; transition-delay: .24s; }
+  .draw .dot { fill: #5ad1ff; opacity: 0; transition: opacity .6s .9s ease; }
+  .draw.pd-on .dot { opacity: 1; }
+
+  /* 数字滚动 */
+  .count { height: 214px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .count .n { font-size: 64px; font-weight: 800; letter-spacing: -.03em;
+    background: linear-gradient(90deg, #5ad1ff, #a855f7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .count .u { font-size: 14px; color: #8f9cbd; }
+  .count .track { height: 6px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 8px; }
+  .count .track i { display: block; height: 100%; width: 0; border-radius: 6px;
+    background: linear-gradient(90deg,#5ad1ff,#a855f7); transition: width 1.6s cubic-bezier(.2,.8,.2,1); }
+
+  .hue { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #8f9cbd; }
+  .hue input { width: 120px; }
+  .rowbtn { display: flex; gap: 10px; }
+</style>
+</head><body>
+<div class="slide">
+  <div class="kicker">Transform</div>
+  <h2>元素变化：翻转、描边、计数、色相</h2>
+  <p class="lead">按「下一页」：<b>svg 开始描边</b> → <b>数字滚到 87</b> → <b>卡片自动翻面</b>。卡片和滑块随时可以点、拖。</p>
+
+  <div class="grid">
+    <div class="cell">
+      <div class="flip" id="flip">
+        <div class="inner">
+          <div class="face front" id="front"><h3>3D 翻转</h3><p>点这张卡：rotateY 180°，两面 backface-visibility 互斥，翻到背面也不会透。</p></div>
+          <div class="face back"><h3>背面</h3><p>背面是独立的一层，颜色和内容都不一样；翻转曲线 0.9s，带轻微过冲。</p></div>
+        </div>
+      </div>
+      <div class="hue"><span>色相</span><input type="range" id="hue" min="-180" max="180" value="0"><span id="hueV">0°</span></div>
+    </div>
+
+    <div class="cell">
+      <div class="tile draw" data-step="1">
+        <svg viewBox="0 0 240 170">
+          <path class="p1" d="M12 120 C 60 120, 70 40, 120 40 S 180 120, 228 110" pathLength="1"></path>
+          <path class="p2" d="M12 140 C 70 140, 90 90, 150 90 S 210 140, 228 130" pathLength="1"></path>
+          <path class="p3" d="M12 100 C 50 100, 80 70, 120 70 S 190 100, 228 90" pathLength="1"></path>
+          <circle class="dot" cx="228" cy="110" r="4"></circle>
+        </svg>
+      </div>
+      <div class="note">stroke-dashoffset 1 → 0，三条错峰 120ms</div>
+    </div>
+
+    <div class="cell">
+      <div class="tile count">
+        <div><span class="n" id="num">0</span><span class="u">%</span></div>
+        <div class="u">评审通过率（示例数据）</div>
+        <div class="track"><i id="fill"></i></div>
+        <div class="rowbtn"><button id="again">再滚一次</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Motion Lab · 元素变化</span><span>4 / 7</span></div>
+</div>
+<script src="/__pdeck/shared/deck-kit.js"></script>
+<script>
+  const flip = document.getElementById('flip');
+  flip.onclick = () => flip.classList.toggle('on');
+
+  const num = document.getElementById('num');
+  const fill = document.getElementById('fill');
+  let raf = 0;
+  function runCount(target = 87, dur = 1600) {
+    cancelAnimationFrame(raf);
+    const t0 = performance.now();
+    fill.style.width = target + '%';
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      num.textContent = Math.round(target * e);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  document.getElementById('again').onclick = () => { num.textContent = '0'; fill.style.width = '0%'; setTimeout(() => runCount(), 60); };
+
+  const hue = document.getElementById('hue');
+  const hueV = document.getElementById('hueV');
+  hue.oninput = () => {
+    hueV.textContent = hue.value + '°';
+    flip.style.filter = 'hue-rotate(' + hue.value + 'deg)';
+  };
+
+  Deck.onStep((step) => {
+    if (step >= 2) runCount();
+    if (step >= 3) flip.classList.add('on');
+    if (step < 3) flip.classList.remove('on');
+  });
+</script>
+</body></html>

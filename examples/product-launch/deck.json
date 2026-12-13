@@ -1,0 +1,78 @@
+{
+  "title": "月桂计划 · 内部发布会",
+  "size": {
+    "width": 1280,
+    "height": 720
+  },
+  "slides": [
+    {
+      "src": "slides/01-cover.html",
+      "title": "封面",
+      "notes": "开场 30 秒：先给结论——今天要拍的只有一件事，批准试点。不要念标题，直接说“我想请你们今天拍一个板”。",
+      "fullscreen": true
+    },
+    {
+      "src": "slides/02-agenda.html",
+      "title": "议程",
+      "notes": "议程只讲 15 秒：问题、方案、证据。告诉听众后面会有一页全屏结论，避免他们走神。"
+    },
+    {
+      "src": "slides/03-problem.html",
+      "title": "问题",
+      "steps": 3,
+      "notes": "三个痛点依次出现：先说结论太晚，再说证据太散，最后说没有下一页。每出现一个停 5 秒，看反应。"
+    },
+    {
+      "src": "slides/04-metrics.html",
+      "title": "数据",
+      "steps": 2,
+      "notes": "强调样本量：87 份提案、六周。数字出现后再补一句“这不是我们挑出来的最好案例”。"
+    },
+    {
+      "src": "slides/05-architecture.html",
+      "title": "结构",
+      "notes": "这页解释模板为什么有效：前半场解决“值得做”，后半场解决“你能做”。"
+    },
+    {
+      "src": "slides/06-compare.html",
+      "title": "对比",
+      "notes": "不要逐行念表格，只点“结论前置”和“批准后 30 天”两行。"
+    },
+    {
+      "src": "slides/07-statement.html",
+      "title": "结论",
+      "notes": "全屏页，停 3 秒不要说话。让“先说结论”这四个字自己起作用。"
+    },
+    {
+      "src": "slides/08-case.html",
+      "title": "案例",
+      "steps": 2,
+      "interactive": true,
+      "notes": "两个试点依次出现；如果时间紧，只讲 A。有人问细节时点击卡片展开，讲完再点一次收起。"
+    },
+    {
+      "src": "slides/09-roadmap.html",
+      "title": "路线图",
+      "steps": 4,
+      "notes": "这一步是决定性的：告诉他们批准之后三十天每天发生什么，降低“批了会不会烂尾”的顾虑。"
+    },
+    {
+      "src": "slides/10-qa.html",
+      "title": "Q&A",
+      "notes": "收尾给资源位置。如果有人问模板细节，直接说会后再发链接，不要在台上展开。",
+      "fullscreen": true
+    },
+    {
+      "title": "交互控件",
+      "notes": "这一页专门演示按钮、标签页、折叠面板、滑块、勾选、小测验和模态框。点空白不翻页（页面设了 data-pd-interactive），翻页用右下角「下一屏」或键盘。",
+      "src": "slides/11-interactive.html",
+      "interactive": true
+    },
+    {
+      "src": "slides/12-drag.html",
+      "title": "拖一下、画两笔",
+      "interactive": true,
+      "notes": "这一页演示拖拽类组件：左边画布按住拖动会留下轨迹，右边卡片可以拖到任意位置。演讲者视图进入「交互」后拖动会实时镜像到观众屏；如果设置里勾了「交互时只在观众屏执行」，演讲者预览会保持不动、只有观众屏变化。"
+    }
+  ]
+}

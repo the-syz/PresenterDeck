@@ -1,0 +1,56 @@
+/* Motion Lab – base theme (shared layout/type; each slide adds its own motion CSS) */
+:root {
+  --bg: #070b18;
+  --ink: #eef3ff;
+  --muted: #8f9cbd;
+  --accent: #5ad1ff;
+  --accent2: #ffb454;
+  --violet: #a855f7;
+  --good: #4ade80;
+  --line: rgba(255, 255, 255, .12);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+.slide {
+  width: 100%; height: 100%; padding: 52px 68px;
+  display: flex; flex-direction: column; justify-content: center;
+  position: relative;
+}
+.kicker {
+  font-size: 13px; letter-spacing: .28em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 10px;
+}
+h2 { font-size: 40px; margin: 0 0 8px; letter-spacing: -.01em; }
+.lead { color: var(--muted); font-size: 16px; margin: 0 0 22px; }
+.footer {
+  position: absolute; left: 68px; right: 68px; bottom: 22px;
+  display: flex; justify-content: space-between;
+  font-size: 12px; color: #6f7c9b; letter-spacing: .04em;
+}
+.grid { display: grid; gap: 18px; }
+.g2 { grid-template-columns: repeat(2, 1fr); }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+.tile {
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+  position: relative; overflow: hidden;
+}
+.tile h3 { margin: 0 0 4px; font-size: 16px; }
+.tile p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.center { display: grid; place-items: center; }
+.note { color: #6f7c9b; font-size: 12px; }
+button {
+  font: inherit; color: var(--ink); background: rgba(255,255,255,.08);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+button:hover { background: rgba(90,209,255,.18); }
+button.primary { background: linear-gradient(135deg,#2f6bff,#5ad1ff); border-color: transparent; color: #04101f; font-weight: 700; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+label.switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }

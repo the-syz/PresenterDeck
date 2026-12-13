@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>PresenterDeck — 演讲者视图</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="p-app">
+  <header class="p-top">
+    <div class="p-title"><span id="deckTitle">PresenterDeck</span><span class="p-kind" id="kindTag">PPT</span></div>
+    <div class="p-meta">
+      <div class="stat"><label>已用时</label><b id="timer">00:00</b></div>
+      <div class="stat"><label>现在</label><b id="clock">--:--</b></div>
+      <div class="stat"><label>页码</label><b id="page">1 / 1</b></div>
+      <button class="mini" id="pauseBtn">暂停计时</button>
+    </div>
+  </header>
+
+  <main class="p-main">
+    <div class="stage-col">
+    <section class="stage" id="stage">
+      <img id="curImg" alt="当前页" hidden />
+      <div class="frame-wrap" id="curWrap" hidden><div class="end-overlay" id="endOverlay" hidden><div class="end-hint">演示结束 · 再按一次「下一页」退出放映</div></div><iframe id="curFrame" title="当前页"></iframe><canvas id="inkPad"></canvas><div class="pad-dot" id="padDot"></div><div class="ui-layer" id="uiLayer" hidden></div></div>
+      <div class="stage-badge" id="stageBadge">等待演示开始…</div>
+    </section>      <div class="padbar" id="padbar">
+        <button class="tog" data-act="black">黑屏</button>
+        <button class="tog" data-act="ink">画笔</button>
+        <button class="tog" data-act="laser">激光</button>
+        <button class="tog" data-act="interact" title="在预览里直接点页面组件；开启时点击预览不翻页">交互</button>
+        <button data-act="clear">清除</button>
+        <button data-act="swap">交换屏幕</button>
+        <span class="padbar-hint">点一次开启，再点一次关闭；开“交互”后预览里可以直接点按钮</span>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="card next" id="nextCard">
+        <div class="card-h">下一页</div>
+        <div class="next-box" id="nextBox">
+          <img id="nextImg" hidden />
+          <div class="frame-wrap small" id="nextWrap" hidden><iframe id="nextFrame" title="下一页"></iframe></div>
+        </div>
+      </div>
+      <div class="card notes">
+        <div class="card-h">备注</div>
+        <div class="notes-body" id="notes">—</div>
+      </div>
+      <div class="card thumbs" id="thumbsCard">
+        <div class="card-h">缩略图</div>
+        <div class="thumb-strip" id="thumbs"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="p-bottom">
+    <button class="nav" id="prevBtn">◀ 上一页</button>
+    <button class="nav primary" id="nextBtn">下一页 ▶</button>
+    <div class="step-ind" id="stepInd"></div>
+    <div class="spacer"></div>
+    <button class="mini" id="audienceBtn" title="把焦点交给观众窗口，便于现场操作交互页">聚焦观众屏</button>
+    <button class="mini danger" id="stopBtn">结束演示</button>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
