@@ -33,3 +33,8 @@ __pycache__/
 /.idea/
 Thumbs.db
 Desktop.ini
+
+# Local historical artifacts and verification output
+/archive/**/*.log
+/artifacts/
+/archive/test-runtime/

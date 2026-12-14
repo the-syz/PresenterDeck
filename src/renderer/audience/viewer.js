@@ -6,7 +6,6 @@ const endCard = document.getElementById('endCard');
 
 let msg = null;
 let deckSize = { width: 1280, height: 720 };
-let postedStepFor = null;
 
 function fit() {
   const r = stage.getBoundingClientRect();
@@ -44,7 +43,6 @@ function show(m) {
   if (frame.dataset.url !== url) {
     frame.dataset.url = url;
     frame.src = url;
-    postedStepFor = null;
   } else {
     postStep();
   }
@@ -58,71 +56,15 @@ frame.addEventListener('load', () => {
 
 window.addEventListener('resize', fit);
 
-// the slide is served by the same origin, so a forwarded click can be applied directly
-pd.onClick((p) => {
-  if (!frame || !p) return;
-  try {
-    const doc = frame.contentDocument;
-    const el = doc && doc.elementFromPoint(p.x * frame.contentWindow.innerWidth, p.y * frame.contentWindow.innerHeight);
-    if (el && el !== doc.documentElement && el !== doc.body) {
-      window.__pdForward = true;      // a forwarded click must not翻页
-      try { el.click(); } finally { setTimeout(() => { window.__pdForward = false; }, 0); }
-      return;
-    }
-    // blank area: a forwarded click must never advance the page (翻页由演讲者端决定)
-  } catch (e) {
-    try { frame.contentWindow.postMessage({ type: 'pd:click', x: p.x, y: p.y }, '*'); } catch (err) { }
-  }
-});
-
-function setRangeAt(doc, win, x, y) {
-  try {
-    const el = doc && doc.elementFromPoint(x * win.innerWidth, y * win.innerHeight);
-    if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return false;
-    const absX = x * win.innerWidth;
-    const r = el.getBoundingClientRect();
-    const min = Number(el.min || 0), max = Number(el.max || 100);
-    let v = min + ((absX - r.left) / Math.max(1, r.width)) * (max - min);
-    v = Math.max(min, Math.min(max, v));
-    const step = Number(el.step || 1);
-    if (step > 0) v = Math.round(v / step) * step;
-    const sv = String(v);
-    if (el.value === sv) return true;
-    el.value = sv;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-    return true;
-  } catch (e) { return false; }
+function forward(type, payload) {
+  try { PDInteraction.apply(frame.contentDocument, frame.contentWindow, { ...payload, type }); }
+  catch { if (frame.contentWindow) frame.contentWindow.postMessage({ ...payload, type }, '*'); }
 }
-
-function poke(el, type, win, x, y, buttons) {
-  try {
-    if (!el || !win) return;
-    el.dispatchEvent(new PointerEvent(type, {
-      bubbles: true, cancelable: true, composed: true,
-      clientX: x * win.innerWidth, clientY: y * win.innerHeight,
-      pointerId: 1, pointerType: 'mouse', isPrimary: true,
-      buttons: buttons, pressure: buttons ? 0.5 : 0,
-    }));
-  } catch (e) { }
-}
-
-pd.onDrag((p) => {
-  if (!frame || !p) return;
-  try {
-    const doc = frame.contentDocument;
-    const win = frame.contentWindow;
-    const el = doc && doc.elementFromPoint(p.x * win.innerWidth, p.y * win.innerHeight);
-    if (el && el.tagName === 'INPUT' && el.type === 'range') { setRangeAt(doc, win, p.x, p.y); return; }
-    if (p.phase === 'start') poke(el, 'pointerdown', win, p.x, p.y, 1);
-    else if (p.phase === 'move') poke(el, 'pointermove', win, p.x, p.y, 1);
-    else if (p.phase === 'end') poke(el, 'pointerup', win, p.x, p.y, 0);
-  } catch (e) {
-    try { frame.contentWindow.postMessage({ type: 'pd:drag', x: p.x, y: p.y, phase: p.phase }, '*'); } catch (err) { }
-  }
-});
+pd.onClick(payload => forward('pd:click', payload));
+pd.onDrag(payload => forward('pd:drag', payload));
 
 window.addEventListener('message', (e) => {
+  if (e.source !== frame.contentWindow) return;
   const d = e.data;
   if (!d || typeof d !== 'object') return;
   if (d.type === 'pd:nav' && Number.isFinite(d.index)) pd.htmlGoto(d.index);
@@ -137,17 +79,6 @@ document.addEventListener('click', (e) => {
   if (!msg) return;
   if (msg.slide && msg.slide.interactive) return; // let interactive pages keep their clicks
   pd.htmlNext();
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return;
-  const k = e.key;
-  const lower = String(k || '').toLowerCase();
-  if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown' || k === 'Enter' || lower === 'n') { e.preventDefault(); pd.htmlNext(); }
-  else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace' || lower === 'p') { e.preventDefault(); pd.htmlPrev(); }
-  else if (lower === 'b') { e.preventDefault(); pd.overlay('black'); }
-  else if (lower === 'w') { e.preventDefault(); pd.overlay('white'); }
-  else if (k === 'Escape') { e.preventDefault(); pd.stop(); }
 });
 
 pd.onSlide(show);

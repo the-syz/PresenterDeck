@@ -1,7 +1,6 @@
 'use strict';
 const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 
 /**
@@ -175,28 +174,4 @@ class PptSession extends EventEmitter {
   }
 }
 
-function defaultMediaDir() {
-  // Some launch contexts (scheduled task / elevated shell) point TEMP at
-  // C:\WINDOWS\TEMP which is not writable; try every plausible location.
-  const { app } = require('electron');
-  const candidates = [];
-  const push = (p) => { if (p) candidates.push(p); };
-  // prefer the app's own data dir; inherited TEMP may be a system dir or a synced path
-  try { push(path.join(app.getPath('appData'), 'PresenterDeck', 'media')); } catch (e) {}
-  try { push(path.join(app.getPath('userData'), 'media')); } catch (e) {}
-  try {
-    const local = process.env.LOCALAPPDATA || '';
-    if (local && /^[\x20-\x7E]+$/.test(local)) push(path.join(local, 'PresenterDeck', 'media'));
-  } catch (e) {}
-  try { if (process.env.TEMP) push(path.join(process.env.TEMP, 'presenterdeck-media')); } catch (e) {}
-  try { push(path.join(os.tmpdir(), 'presenterdeck-media')); } catch (e) {}
-  for (const dir of candidates) {
-    try {
-      fs.mkdirSync(dir, { recursive: true });
-      return dir;
-    } catch (e) {}
-  }
-  throw new Error('presenterdeck: no writable media directory');
-}
-
-module.exports = { PptSession, defaultMediaDir };
+module.exports = { PptSession };

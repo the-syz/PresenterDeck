@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('pd', {
   openPdf: (file) => invoke('pd:openPdf', file),
   exportPdf: (file) => invoke('pd:exportPdf', file),
   stop: () => invoke('pd:stop'),
+  next: () => invoke('pd:next'),
+  prev: () => invoke('pd:prev'),
   pptNext: () => invoke('pd:pptNext'),
   pptPrev: () => invoke('pd:pptPrev'),
   pptGoto: (i) => invoke('pd:pptGoto', i),

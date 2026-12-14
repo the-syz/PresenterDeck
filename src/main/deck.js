@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const { pathToFileURL } = require('node:url');
+const { listenLocal } = require('./local-server');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -48,9 +48,9 @@ function extractNotes(html) {
 }
 
 function detectReveal(folder) {
-  const idx = readIfExists(path.join(folder, 'index.html'));
-  if (!idx) return false;
-  return /class=["'][^"']*\breveal\b/.test(idx) || /Reveal\.initialize/.test(idx);
+  const index = readIfExists(path.join(folder, 'index.html'));
+  if (!index) return false;
+  return /class=["'][^"']*\breveal\b/.test(index) || /Reveal\.initialize/.test(index);
 }
 
 /**
@@ -157,10 +157,12 @@ function loadPdfDeck(file) {
 }
 
 function safeJoin(root, urlPath) {
-  const decoded = decodeURIComponent(urlPath.split('?')[0]);
-  const p = path.normalize(path.join(root, decoded));
-  if (!p.startsWith(path.normalize(root))) return null;
-  return p;
+  try {
+    const decoded = decodeURIComponent(urlPath.split('?')[0]);
+    const target = path.resolve(root, '.' + decoded.replaceAll('\\', '/'));
+    const relative = path.relative(root, target);
+    return relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative) ? null : target;
+  } catch { return null; }
 }
 
 /**
@@ -181,12 +183,12 @@ class DeckServer {
       this.root = deck.folder;
       this.deck = deck;
       const server = http.createServer((req, res) => this._handle(req, res));
-      server.on('error', reject);
-      server.listen(0, '127.0.0.1', () => {
+      listenLocal(server).then(port => {
         this.server = server;
-        this.port = server.address().port;
+        this.port = port;
+        server.on('error', () => { if (this.server === server) this.stop(); });
         resolve('http://127.0.0.1:' + this.port);
-      });
+      }).catch(reject);
     });
   }
 

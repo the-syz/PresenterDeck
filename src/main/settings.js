@@ -13,7 +13,6 @@ const DEFAULTS = {
   pptLive: false,       // PPT 真放映（实验）：需要拉起 PowerPoint，启动很慢，默认关闭
   mirrorPolicy: 'ask', // ask | switch | stay
   restoreDisplayMode: true,
-  showTimer: true,
   inkColor: '#ff3b30',
   inkWidth: 4,
   notesFontSize: 20,

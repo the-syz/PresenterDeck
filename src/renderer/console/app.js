@@ -52,9 +52,8 @@ function displaysLabel(monitors, layout) {
 }
 
 function render() {
-  const adminBanner = document.getElementById('adminBanner');
-  if (adminBanner) adminBanner.hidden = !(state && state.host && state.host.elevated);
   if (!state) return;
+  $('#adminBanner').hidden = !(state.host && state.host.elevated);
   const mon = state.monitors || {};
   const pill = $('#displayPill');
   const lbl = displaysLabel(mon, state.layout);
@@ -127,14 +126,14 @@ function render() {
   }[mode] || '';
 
   // 切入扩展时的即时反馈（不等切换结果先给用户看到）
-  const busy = !!state.displayBusy;
-  if (busy) {
+  const displayBusy = !!state.displayBusy;
+  if (displayBusy) {
     $('#screenHint').textContent = (state.displayBusyMsg || '正在切换显示模式…') + ' 屏幕会闪一下，请稍等';
   }
-  $('#screenHint').classList.toggle('busy', busy);
+  $('#screenHint').classList.toggle('busy', displayBusy);
   ['startBtn', 'refreshBtn', 'swapBtn'].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.disabled = busy;
+    if (el) el.disabled = busy || displayBusy;
   });
 
   // source paths
@@ -157,7 +156,7 @@ function render() {
       $('#mirrorText').textContent = (isClone
         ? '大屏和平板是同一画面，演讲者视图出不来。点“尝试切到扩展”，或在接收端/按 Win+P 切扩展。'
         : '另一块屏没加入扩展桌面，观众画面和演讲者视图只能二选一。')
-        + (mn.policy === 'stay' ? '（设置里“镜像显示时”现在是“以后不再询问”）' : '');
+        + (mn.error ? (' ' + mn.error) : '');
       const ask = $('#mirrorAskBtn');
       if (ask) ask.hidden = mn.policy !== 'stay';
     }
@@ -197,7 +196,7 @@ function render() {
     startBtn.hidden = false;
     stopBtn.hidden = true;
   }
-  startBtn.disabled = busy || !canStart();
+  startBtn.disabled = busy || displayBusy || !canStart();
 
   // settings
   $('#setPresenterSingle').checked = !!state.settings.presenterOnSingleScreen;
@@ -320,15 +319,7 @@ function bind() {
     const b = document.getElementById(id);
     if (b) b.addEventListener('click', pasteFromClipboard);
   }
-
-  const adminPasteBtn = document.getElementById('adminPasteBtn');
-  if (adminPasteBtn) {
-    adminPasteBtn.addEventListener('click', async () => {
-      const list = await pd.pasteFiles();
-      if (!list || !list.length) { toast('剪贴板里没有文件：先在资源管理器里复制文件/文件夹', true); return; }
-      await loadFromPath(list[0]);
-    });
-  }
+  $('#adminPasteBtn').addEventListener('click', pasteFromClipboard);
 
   window.addEventListener('paste', (e) => {
     const txt = String((e.clipboardData && e.clipboardData.getData('text')) || '').trim();
@@ -435,8 +426,8 @@ function bind() {
       const s = state && state.session;
       if (!s) return;
       try {
-        if (act === 'next') s.kind === 'ppt' ? await pd.pptNext() : await pd.htmlNext();
-        else if (act === 'prev') s.kind === 'ppt' ? await pd.pptPrev() : await pd.htmlPrev();
+        if (act === 'next') await pd.next();
+        else if (act === 'prev') await pd.prev();
         else if (act === 'presenter') await pd.openPresenter();
         else if (act === 'black') await pd.overlay('black');
         else if (act === 'ink') await pd.overlay('ink');
@@ -444,11 +435,6 @@ function bind() {
         setTimeout(refresh, 200);
       } catch (e) { toast(e.message, true); }
     };
-  });
-
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === ' ') { if (state && state.session) $('#liveBox').querySelector('[data-act=next]').click(); }
-    if (e.key === 'ArrowLeft') { if (state && state.session) $('#liveBox').querySelector('[data-act=prev]').click(); }
   });
 
   pd.onState((s) => { state = s; render(); });
@@ -463,7 +449,7 @@ refresh();
     mirrorTry.disabled = true;
     const r = await pd.tryExtend();
     mirrorTry.disabled = false;
-    toast(r && r.ok ? '已切到扩展显示' : '没能切换：请看弹窗里的原因');
+    toast(r && r.ok ? '已切到扩展显示' : ((r && r.sw && r.sw.error) || '请按 Win+P 选择扩展'), !(r && r.ok));
   };
   const mirrorAsk = $('#mirrorAskBtn');
   if (mirrorAsk) mirrorAsk.onclick = async () => {

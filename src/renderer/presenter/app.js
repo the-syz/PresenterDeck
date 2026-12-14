@@ -6,7 +6,6 @@ let lastFrame = null;
 let timerBase = 0;      // ms accumulated before current run
 let timerStart = 0;     // Date.now() when running
 let timerRunning = false;
-let thumbsLoaded = new Set();
 let interactOn = false;
 let interactManual = false;
 
@@ -62,7 +61,7 @@ function applyNotesFont() {
 function repostStep(frame, step) {
   try {
     const s = session && session.session;
-    const total = (slideMsg && slideMsg.steps) || (s && s.steps) || 0;
+    const total = (slideMsg && slideMsg.slide && slideMsg.slide.steps) || (s && s.steps) || 0;
     if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: 'pd:step', step: step || 0, total: total }, '*');
   } catch (e) { }
 }
@@ -91,6 +90,7 @@ function render() {
   }
   applyNotesFont();
   const ended = !!s.ended;
+  $('#nextCard').hidden = ended;
   const eo = document.getElementById('endOverlay');
   if (eo) eo.hidden = !ended;
   const nb = document.getElementById('nextBtn');
@@ -217,6 +217,7 @@ async function loadDeckThumbs(s) {
     const img = document.createElement('img');
     img.src = d;
     img.title = '第 ' + (i + 1) + ' 页';
+    img.dataset.page = String(i + 1);
     img.draggable = false;
     img.onclick = async () => { await pd.htmlGoto(i + 1); };
     strip.appendChild(img);
@@ -227,7 +228,7 @@ async function loadDeckThumbs(s) {
 
 function highlightThumb(pos) {
   document.querySelectorAll('#thumbs img').forEach((img, i) => {
-    img.classList.toggle('active', i + 1 === pos);
+    img.classList.toggle('active', Number(img.dataset.page || i + 1) === pos);
   });
   const active = document.querySelector('#thumbs img.active');
   const strip = $('#thumbs');
@@ -252,11 +253,11 @@ function bind() {
   var lastLaser = 0;
   $('#nextBtn').onclick = async () => {
     if (!session || !session.session) return;
-    session.session.kind === 'ppt' ? await pd.pptNext() : await pd.htmlNext();
+    await pd.next();
   };
   $('#prevBtn').onclick = async () => {
     if (!session || !session.session) return;
-    session.session.kind === 'ppt' ? await pd.pptPrev() : await pd.htmlPrev();
+    await pd.prev();
   };
   $('#stopBtn').onclick = () => pd.stop();
   $('#audienceBtn').onclick = () => pd.focusAudience();
@@ -310,15 +311,6 @@ function bind() {
   });
   markTools();
 
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); $('#nextBtn').click(); }
-    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); $('#prevBtn').click(); }
-    else if (e.key === 'b' || e.key === 'B') { window.pdTool('black'); }
-    else if (e.key === 'p' || e.key === 'P' || e.key === 'e' || e.key === 'E') { window.pdTool('ink'); }
-    else if (e.key === 'l' || e.key === 'L') { window.pdTool('laser'); }
-    else if (e.key === 'c' || e.key === 'C') { window.pdTool('clear'); }
-  });
-
   const nextZone = ['#nextWrap', '#notes', '#thumbsWrap'];
   nextZone.forEach((sel) => {
     const el = $(sel);
@@ -326,7 +318,7 @@ function bind() {
     el.style.cursor = 'pointer';
     el.addEventListener('click', () => {
       if (!session || !session.session) return;
-      if (session.session.kind === 'html') pd.htmlNext(); else pd.next();
+      pd.next();
     });
   });
 
@@ -339,38 +331,6 @@ function bind() {
       const el = doc.elementFromPoint(px * win.innerWidth, py * win.innerHeight);
       return { f, doc, win, el };
     } catch (e) { return null; }
-  }
-
-  function setRange(el, win, px) {
-    try {
-      if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return false;
-      const absX = px * win.innerWidth;
-      const r = el.getBoundingClientRect();
-      const min = Number(el.min || 0), max = Number(el.max || 100);
-      let v = min + ((absX - r.left) / Math.max(1, r.width)) * (max - min);
-      v = Math.max(min, Math.min(max, v));
-      const step = Number(el.step || 1);
-      if (step > 0) v = Math.round(v / step) * step;
-      const sv = String(v);
-      if (el.value === sv) return true;
-      el.value = sv;
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-      return true;
-    } catch (e) { return false; }
-  }
-
-  function dispatchPointer(el, type, win, px, py, buttons) {
-    try {
-      if (!el || !win) return;
-      const ev = new PointerEvent(type, {
-        bubbles: true, cancelable: true, composed: true,
-        clientX: px * win.innerWidth, clientY: py * win.innerHeight,
-        pointerId: 1, pointerType: 'mouse', isPrimary: true,
-        buttons: buttons, pressure: buttons ? 0.5 : 0,
-      });
-      el.dispatchEvent(ev);
-    } catch (e) { }
   }
 
   function applyLocalClick(px, py) {
@@ -411,7 +371,7 @@ function bind() {
       sess = { mode: isRange ? 'range' : 'drag', x0: x, y0: y, moved: false, downSent: false };
       try { uiLayer.setPointerCapture(e.pointerId); } catch (err) { }
       if (isRange) {
-        if (!mirrorOnly && hit) setRange(el, hit.win, x);
+        if (!mirrorOnly && hit) PDInteraction.setRange(el, hit.win, x);
         forwardDrag(x, y, 'start');
       }
     });
@@ -421,7 +381,7 @@ function bind() {
       const { x, y } = norm(e);
       const hit = frameEl(x, y);
       if (sess.mode === 'range') {
-        if (hit && hit.el && !mirrorOnly) setRange(hit.el, hit.win, x);
+        if (hit && hit.el && !mirrorOnly) PDInteraction.setRange(hit.el, hit.win, x);
         forwardDrag(x, y, 'move');
         return;
       }
@@ -432,11 +392,11 @@ function bind() {
         forwardDrag(sess.x0, sess.y0, 'start');
         if (!mirrorOnly) {
           const h0 = frameEl(sess.x0, sess.y0);
-          if (h0) dispatchPointer(h0.el, 'pointerdown', h0.win, sess.x0, sess.y0, 1);
+          if (h0) PDInteraction.pointer(h0.el, 'pointerdown', h0.win, sess.x0, sess.y0, 1);
         }
       }
       forwardDrag(x, y, 'move');
-      if (hit && !mirrorOnly) dispatchPointer(hit.el, 'pointermove', hit.win, x, y, 1);
+      if (hit && !mirrorOnly) PDInteraction.pointer(hit.el, 'pointermove', hit.win, x, y, 1);
     });
 
     const endSess = (e) => {
@@ -449,7 +409,7 @@ function bind() {
         forwardDrag(x, y, 'end');
         if (!mirrorOnly) {
           const hit = frameEl(x, y);
-          if (hit) dispatchPointer(hit.el, 'pointerup', hit.win, x, y, 0);
+          if (hit) PDInteraction.pointer(hit.el, 'pointerup', hit.win, x, y, 0);
         }
         return;
       }

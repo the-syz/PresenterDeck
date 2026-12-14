@@ -1,3 +1,41 @@
+/* Shared pointer operations for presenter, audience and deck pages. */
+(function (root) {
+  'use strict';
+  function hit(doc, win, x, y) { return doc.elementFromPoint(x * win.innerWidth, y * win.innerHeight); }
+  function setRange(el, win, x) {
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return false;
+    const bounds = el.getBoundingClientRect();
+    const min = Number(el.min || 0), max = Number(el.max || 100), step = Number(el.step || 1);
+    let value = min + (x * win.innerWidth - bounds.left) / Math.max(1, bounds.width) * (max - min);
+    if (step > 0) value = min + Math.round((value - min) / step) * step;
+    value = Math.max(min, Math.min(max, value));
+    if (el.value !== String(value)) {
+      el.value = String(value);
+      el.dispatchEvent(new win.Event('input', { bubbles: true }));
+      el.dispatchEvent(new win.Event('change', { bubbles: true }));
+    }
+    return true;
+  }
+  function pointer(el, type, win, x, y, buttons) {
+    if (!el) return;
+    el.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, composed: true,
+      clientX: x * win.innerWidth, clientY: y * win.innerHeight,
+      pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons, pressure: buttons ? 0.5 : 0 }));
+  }
+  function apply(doc, win, message) {
+    if (!message || !Number.isFinite(message.x) || !Number.isFinite(message.y)) return;
+    const { x, y } = message;
+    const el = hit(doc, win, x, y);
+    if (message.type === 'pd:click') {
+      if (el && el !== doc.body && el !== doc.documentElement) el.click();
+    } else if (message.type === 'pd:drag' && !setRange(el, win, x)) {
+      const type = message.phase === 'start' ? 'pointerdown' : message.phase === 'end' ? 'pointerup' : 'pointermove';
+      pointer(el, type, win, x, y, type === 'pointerup' ? 0 : 1);
+    }
+  }
+  root.PDInteraction = { hit, setRange, pointer, apply };
+})(typeof window === 'undefined' ? globalThis : window);
+
 /* PresenterDeck slide kit — include with <script src="/__pdeck/shared/deck-kit.js"></script>
  *
  * A slide page does not need to do anything to be paginated. The player drives
@@ -54,49 +92,14 @@
   }
 
   window.addEventListener('message', (e) => {
+    if (e.source !== window.parent) return;
     const d = e.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === 'pd:click') {
-      const x = Math.round((d.x || 0) * window.innerWidth);
-      const y = Math.round((d.y || 0) * window.innerHeight);
-      const el = document.elementFromPoint(x, y);
-      if (el && el !== document.documentElement && el !== document.body) {
-        try { el.click(); } catch (e) { }
-      } else if (window.__pdForwardClickAdvances) {
-        api.next();
-      }
-      return;
+    if (d.type === 'pd:click' && window.__pdForwardClickAdvances) {
+      const el = window.PDInteraction.hit(document, window, d.x || 0, d.y || 0);
+      if (!el || el === document.body || el === document.documentElement) { api.next(); return; }
     }
-    if (d.type === 'pd:drag') {
-      const cx = (d.x || 0) * window.innerWidth;
-      const cy = (d.y || 0) * window.innerHeight;
-      const el = document.elementFromPoint(cx, cy);
-      if (el && el.tagName === 'INPUT' && el.type === 'range') {
-        const r = el.getBoundingClientRect();
-        const min = Number(el.min || 0), max = Number(el.max || 100);
-        let v = min + ((cx - r.left) / Math.max(1, r.width)) * (max - min);
-        v = Math.max(min, Math.min(max, v));
-        const step = Number(el.step || 1);
-        if (step > 0) v = Math.round(v / step) * step;
-        const sv = String(v);
-        if (el.value !== sv) {
-          el.value = sv;
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-          el.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      } else if (el) {
-        const type = d.phase === 'start' ? 'pointerdown' : (d.phase === 'end' ? 'pointerup' : 'pointermove');
-        try {
-          el.dispatchEvent(new PointerEvent(type, {
-            bubbles: true, cancelable: true, composed: true,
-            clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse',
-            isPrimary: true, buttons: type === 'pointerup' ? 0 : 1,
-            pressure: type === 'pointerup' ? 0 : 0.5,
-          }));
-        } catch (e) { }
-      }
-      return;
-    }
+    if (d.type === 'pd:click' || d.type === 'pd:drag') { window.PDInteraction.apply(document, window, d); return; }
     if (d.type === 'pd:step') {
       if (typeof d.total === 'number' && d.total > 0) api.steps = d.total;
       apply(d.step || 0);

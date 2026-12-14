@@ -2,15 +2,19 @@
   "name": "presenterdeck",
   "version": "0.1.0",
   "private": true,
-  "description": "Dual-screen presentation tool: PPT live show (PowerPoint/WPS COM) + HTML deck playback with presenter view",
+  "description": "HTML presentation player with dual-screen presenter view, PDF fallback and optional PPT integration",
   "main": "src/main/main.js",
   "author": "Presenterdeck",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "spike:overlay": "electron spike/overlay-over-ppt.js",
-    "pack": "electron-builder --win portable",
+    "test": "node --test test/*.test.js && node test/layout-modes.js",
+    "check:deck": "node tools/check-deck.js",
+    "test:app": "node tools/run-app-test.js",
+    "test:packaged": "node tools/run-app-test.js --packaged",
+    "build:dir": "electron-builder --dir --win --x64",
+    "pack": "electron-builder --win portable --x64",
     "dist": "electron-builder --win portable --x64"
   },
   "devDependencies": {
@@ -26,12 +30,17 @@
       "package.json"
     ],
     "extraResources": [
-      { "from": "tools/switch.ps1", "to": "tools/switch.ps1" },
+      {
+        "from": "tools/switch.ps1",
+        "to": "tools/switch.ps1"
+      },
       {
         "from": "native",
         "to": "native",
         "filter": [
-          "*.ps1"
+          "agent.ps1",
+          "system.ps1",
+          "display-state.ps1"
         ]
       },
       {
@@ -67,24 +76,12 @@
         "to": "启动.cmd"
       },
       {
-        "from": "dist-extra/diagnose-launch.cmd",
-        "to": "diagnose-launch.cmd"
-      },
-      {
-        "from": "dist-extra/创建快捷方式.cmd",
-        "to": "创建快捷方式.cmd"
-      },
-      {
         "from": "start-presenterdeck.ps1",
         "to": "start-presenterdeck.ps1"
       },
       {
-        "from": "diagnose-launch.ps1",
-        "to": "diagnose-launch.ps1"
-      },
-      {
-        "from": "make-launcher-shortcut.ps1",
-        "to": "make-launcher-shortcut.ps1"
+        "from": "test/fixtures/sample.pdf",
+        "to": "resources/selftest/sample.pdf"
       }
     ]
   }
