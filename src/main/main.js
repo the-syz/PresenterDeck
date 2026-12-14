@@ -591,7 +591,7 @@ async function attemptExtendSwitch() {
   const t0 = Date.now();
   let sw = null;
   try { sw = await displayService.switchMode('extend'); } catch (e) { sw = { ok: false, error: String((e && e.message) || e) }; }
-  const ok = !!(sw && sw.ok) || (() => { try { return screen.getAllDisplays().length >= 2; } catch { return false; } })();
+  const ok = !!(sw && sw.ok);
   log('extend attempt', JSON.stringify({ ok, screens: sw && sw.screens, ms: Date.now() - t0, error: sw && sw.error }));
   setDisplayBusy(false);
   if (ok) { computeLayout(); mirrorNotice = null; }
@@ -599,7 +599,11 @@ async function attemptExtendSwitch() {
   return { ok, sw };
 }
 
-const displayService = createDisplayService({ app, screen, log, refresh: async () => { await getDisplays(true); computeLayout(); } });
+const displayService = createDisplayService({
+  log,
+  apply: mode => getSystemAgent().call('switch', { mode }, 20000),
+  refresh: async () => { await getDisplays(true); computeLayout(); return displaysCache; },
+});
 
 async function ensureDisplayReady() {
   await getDisplays(true).catch(() => {});
