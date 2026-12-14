@@ -57,6 +57,59 @@ if (-not (Test-Path -LiteralPath $settingsFile) -and (Test-Path -LiteralPath $ol
   Copy-Item -LiteralPath $oldSettings -Destination $settingsFile
   Log 'copied existing settings into the portable profile'
 }
+$brokerScriptCandidates = @(
+  (Join-Path $PSScriptRoot 'tools\display-broker.ps1'),
+  (Join-Path $PSScriptRoot 'display-broker.ps1')
+)
+$brokerScript = $brokerScriptCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+$switchScript = Join-Path (Split-Path -LiteralPath $Exe) 'resources\tools\switch.ps1'
+$broker = $null
+$brokerPort = $null
+$brokerToken = [guid]::NewGuid().ToString('N')
+$readyFile = Join-Path $tempDir ($brokerToken + '.ready')
+$portFile = Join-Path $tempDir ($brokerToken + '.port')
+$brokerPidFile = Join-Path $logDir 'display-broker.pid'
+if (Test-Path -LiteralPath $brokerPidFile) {
+  $oldBrokerId = 0
+  [void][int]::TryParse((Get-Content -LiteralPath $brokerPidFile -ErrorAction SilentlyContinue | Select-Object -First 1),[ref]$oldBrokerId)
+  if ($oldBrokerId -gt 0) {
+    $oldBrokerInfo = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $oldBrokerId) -ErrorAction SilentlyContinue
+    if ($oldBrokerInfo -and $oldBrokerInfo.CommandLine -like '*display-broker.ps1*') {
+      Stop-Process -Id $oldBrokerId -Force -ErrorAction SilentlyContinue
+      Log ('stopped old display broker pid=' + $oldBrokerId)
+    }
+  }
+  Remove-Item -LiteralPath $brokerPidFile -Force -ErrorAction SilentlyContinue
+}
+if ((Test-Path -LiteralPath $switchScript) -and $brokerScript) {
+  $brokerPsi = New-Object System.Diagnostics.ProcessStartInfo
+  $brokerPsi.FileName = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$brokerPsi.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $brokerScript + '" -Token "' + $brokerToken + '" -PortFile "' + $portFile + '" -SwitchScript "' + $switchScript + '" -ReadyFile "' + $readyFile + '"'
+  $brokerPsi.WorkingDirectory = Split-Path -LiteralPath $Exe
+  $brokerPsi.UseShellExecute = $false
+  $brokerPsi.CreateNoWindow = $true
+  $brokerPsi.EnvironmentVariables['TEMP'] = $tempDir
+  $brokerPsi.EnvironmentVariables['TMP'] = $tempDir
+  try {
+    $broker = [System.Diagnostics.Process]::Start($brokerPsi)
+    $deadline = (Get-Date).AddSeconds(5)
+    while ((-not (Test-Path -LiteralPath $readyFile) -or -not (Test-Path -LiteralPath $portFile)) -and (Get-Date) -lt $deadline) {
+      $broker.Refresh()
+      if ($broker.HasExited) { break }
+      Start-Sleep -Milliseconds 100
+    }
+    if ((Test-Path -LiteralPath $readyFile) -and (Test-Path -LiteralPath $portFile)) {
+      $brokerPort = [int](Get-Content -LiteralPath $portFile -Raw)
+      Set-Content -LiteralPath $brokerPidFile -Value $broker.Id -Encoding ASCII
+      Log ('display broker ready pid=' + $broker.Id + ' port=' + $brokerPort)
+    } else {
+      Log 'display broker failed to become ready'
+      try { if (-not $broker.HasExited) { Stop-Process -Id $broker.Id -Force } } catch {}
+      $broker = $null
+      $brokerPort = $null
+    }
+  } catch { Log ('display broker start failed: ' + $_.Exception.Message); $broker = $null; $brokerPort = $null }
+} else { Log 'display broker or switch script is missing' }
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $Exe
 $psi.Arguments = '--no-sandbox --user-data-dir="' + $profileDir + '"'
@@ -64,11 +117,16 @@ $psi.WorkingDirectory = Split-Path -LiteralPath $Exe
 $psi.UseShellExecute = $false
 $psi.EnvironmentVariables['TEMP'] = $tempDir
 $psi.EnvironmentVariables['TMP'] = $tempDir
+$psi.EnvironmentVariables.Remove('PD_DISPLAY_PORT')
+if ($brokerPort) {
+  $psi.Arguments += ' --pd-display-port=' + $brokerPort + ' --pd-display-token=' + $brokerToken
+}
 $wall = [System.Diagnostics.Stopwatch]::StartNew()
 try {
   $p = [System.Diagnostics.Process]::Start($psi)
 } catch {
   Log ('start failed: ' + $_.Exception.Message)
+  if ($broker) { try { $broker.Kill() } catch {} }
   Msg ("启动失败：`r`n" + $_.Exception.Message)
   exit 1
 }
@@ -88,6 +146,8 @@ if ($exited) {
   $msg += "日志目录：" + $logDir + "`r`n`r`n把这段内容截图发给我即可。"
   Log ("exited code=" + $p.ExitCode)
   if (-not $Quiet) { Msg $msg 'PresenterDeck 启动失败' }
+  if ($broker -and -not $broker.HasExited) { Stop-Process -Id $broker.Id -Force -ErrorAction SilentlyContinue }
+  Remove-Item -LiteralPath $brokerPidFile -Force -ErrorAction SilentlyContinue
   exit 2
 }
 
@@ -101,5 +161,13 @@ if (-not $Quiet) {
       [void]([System.Windows.Forms.SendKeys]::SendWait('%%'))
     }
   } catch { }
+}
+if ($broker) {
+  $p.WaitForExit()
+  Log ('application exited code=' + $p.ExitCode)
+  try { if (-not $broker.HasExited) { Stop-Process -Id $broker.Id -Force -ErrorAction Stop } } catch {}
+  Remove-Item -LiteralPath $brokerPidFile -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $readyFile -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $portFile -Force -ErrorAction SilentlyContinue
 }
 exit 0

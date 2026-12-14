@@ -1,5 +1,9 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, dialog, screen, shell, clipboard } = require('electron');
+const displayPortArg = process.argv.find(arg => arg.startsWith('--pd-display-port='));
+if (displayPortArg) process.env.PD_DISPLAY_PORT = displayPortArg.slice('--pd-display-port='.length);
+const displayTokenArg = process.argv.find(arg => arg.startsWith('--pd-display-token='));
+if (displayTokenArg) process.env.PD_DISPLAY_TOKEN = displayTokenArg.slice('--pd-display-token='.length);
 
 // Existing packaged and development launchers rely on this Windows startup mode.
 if (process.platform === 'win32') {
@@ -28,7 +32,7 @@ const settings = require('./settings');
 const { loadDeck, loadPdfDeck, DeckServer } = require('./deck');
 const { computeLayout: computeLayoutPure, swappedSettings } = require('./layout');
 const { defaultMediaDir } = require('./paths');
-const { createDisplayService } = require('./display');
+const { createDisplayService, requestDisplayBroker } = require('./display');
 const { listenLocal } = require('./local-server');
 const { actionForKey } = require('../shared/commands');
 
@@ -601,7 +605,7 @@ async function attemptExtendSwitch() {
 
 const displayService = createDisplayService({
   log,
-  apply: mode => getSystemAgent().call('switch', { mode }, 20000),
+  apply: requestDisplayBroker,
   refresh: async () => { await getDisplays(true); computeLayout(); return displaysCache; },
 });
 

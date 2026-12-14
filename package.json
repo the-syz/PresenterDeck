@@ -80,6 +80,10 @@
         "to": "start-presenterdeck.ps1"
       },
       {
+        "from": "tools/display-broker.ps1",
+        "to": "display-broker.ps1"
+      },
+      {
         "from": "test/fixtures/sample.pdf",
         "to": "resources/selftest/sample.pdf"
       }

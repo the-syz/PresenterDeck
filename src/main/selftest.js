@@ -30,6 +30,45 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
     try { await fn(); steps.push({ name, ok: true }); log('selftest', name, 'ok'); }
     catch (error) { steps.push({ name, ok: false, error: error.stack }); log('selftest', name, error.message); throw error; }
   }
+  if (process.argv.includes('--display-test')) {
+    const report = { at:new Date().toISOString(), ok:false, before:null, during:null, errors:[] };
+    try {
+      const before = await invoke('refreshDisplays');
+      report.before = before.monitors.mode;
+      assert.equal(report.before, 'extend', 'Display broker integration test requires an extended desktop');
+      const broker = require('./display').requestDisplayBroker;
+      const probe = await broker('status');
+      report.broker = {ok:probe.ok, mode:probe.actualMode};
+      assert.equal(probe.actualMode, 'extend');
+      const unchanged = await broker('extend');
+      assert.equal(unchanged.ok, true);
+      assert.equal(unchanged.actualMode, 'extend');
+      report.sameModeRequest = true;
+      await invoke('setSettings', { mirrorPolicy:'stay', restoreDisplayMode:true, presenterOnSingleScreen:false });
+      await invoke('openDeck', path.join(root, 'examples/minimal-3p'));
+      const during = await invoke('getState');
+      report.during = during.monitors.mode;
+      report.duringScreens = during.displays.length;
+      assert.equal(report.during, 'extend');
+      assert.ok(report.duringScreens >= 2);
+      await until(() => !!player('presenter') && !!player('audience'), 'Both presentation windows must open after extending');
+      await until(() => player('audience').isVisible() && player('presenter').isVisible(), 'Both presentation windows must become visible');
+      const screen = require('electron').screen;
+      assert.notEqual(screen.getDisplayMatching(player('audience').getBounds()).id, screen.getDisplayMatching(player('presenter').getBounds()).id);
+      report.windows = {
+        audience: player('audience').getBounds(),
+        presenter: player('presenter').getBounds(),
+      };
+      await invoke('stop');
+      report.ok = true;
+    } catch (error) { report.errors.push(error.stack || error.message); }
+    finally {
+      try { await invoke('stop'); } catch {}
+      try { await invoke('setSettings', originalSettings); } catch {}
+    }
+    fs.writeFileSync(path.join(mediaDir,'display-selftest-report.json'),JSON.stringify(report,null,2));
+    return report;
+  }
   try {
     await invoke('setSettings', { mirrorPolicy: 'stay', presenterOnSingleScreen: true, restoreDisplayMode: false });
     await check('HTML startup and two views', async () => {

@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-14T18:14:41.515Z",
+  "ok": true,
+  "before": "extend",
+  "during": "extend",
+  "errors": [],
+  "broker": {
+    "ok": true,
+    "mode": "extend"
+  },
+  "sameModeRequest": true,
+  "duringScreens": 2,
+  "windows": {
+    "audience": {
+      "x": -2027,
+      "y": 207,
+      "width": 2028,
+      "height": 1270
+    },
+    "presenter": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 800
+    }
+  }
+}
