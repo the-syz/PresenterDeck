@@ -1,4 +1,4 @@
-param([string]$Path = '')
+﻿param([string]$Path = '')
 $ErrorActionPreference = 'Stop'
 if (-not $Path) { $Path = Split-Path -Parent $PSScriptRoot }
 $targets = @(
