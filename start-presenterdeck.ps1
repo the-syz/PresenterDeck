@@ -23,6 +23,7 @@ if (-not $Exe -or -not (Test-Path -LiteralPath $Exe)) {
   Msg "找不到 PresenterDeck.exe。`r`n请把本脚本和 PresenterDeck.exe 放在同一目录，或用 -Exe 参数指定路径。"
   exit 1
 }
+$Exe = (Resolve-Path -LiteralPath $Exe).Path
 
 $logDir = Join-Path $env:LOCALAPPDATA 'PresenterDeck'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -47,11 +48,22 @@ if ($stale.Count -gt 0) {
 }
 
 $env:ELECTRON_ENABLE_LOGGING = '1'
+$profileDir = Join-Path (Split-Path -LiteralPath $Exe) '.presenterdeck-data'
+$tempDir = Join-Path $profileDir 'temp'
+New-Item -ItemType Directory -Force -Path $tempDir | Out-Null
+$settingsFile = Join-Path $profileDir 'settings.json'
+$oldSettings = Join-Path $env:APPDATA 'presenterdeck\settings.json'
+if (-not (Test-Path -LiteralPath $settingsFile) -and (Test-Path -LiteralPath $oldSettings)) {
+  Copy-Item -LiteralPath $oldSettings -Destination $settingsFile
+  Log 'copied existing settings into the portable profile'
+}
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $Exe
-$psi.Arguments = ''
+$psi.Arguments = '--no-sandbox --user-data-dir="' + $profileDir + '"'
 $psi.WorkingDirectory = Split-Path -LiteralPath $Exe
 $psi.UseShellExecute = $false
+$psi.EnvironmentVariables['TEMP'] = $tempDir
+$psi.EnvironmentVariables['TMP'] = $tempDir
 $wall = [System.Diagnostics.Stopwatch]::StartNew()
 try {
   $p = [System.Diagnostics.Process]::Start($psi)
