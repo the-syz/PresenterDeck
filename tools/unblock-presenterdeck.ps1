@@ -1,5 +1,5 @@
-$ErrorActionPreference = 'Stop'
 param([string]$Path = '')
+$ErrorActionPreference = 'Stop'
 if (-not $Path) { $Path = Split-Path -Parent $PSScriptRoot }
 $targets = @(
   (Join-Path $Path 'PresenterDeck.exe'),
