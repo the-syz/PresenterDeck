@@ -65,3 +65,7 @@ npm run test:packaged
 显示切换见 [显示切换模块](docs/显示切换模块.md)。目标机器切换失败时仍可按 Win+P 手动扩展；本轮不声称已解决所有环境下的自动切屏问题。未签名程序的 Windows 提示及 Office 本机问题需在目标机器确认。
 
 2026-12-13 原始基线标签为 `baseline-2026-12-13`。历史开发说明已归档至 `archive/legacy/`；本轮整理说明见 [清理记录](docs/CLEANUP-2026-12-14.md)。
+
+### Windows SmartScreen
+
+开发阶段生成的 EXE 没有代码签名证书。Windows 可能在首次双击时显示 SmartScreen 警告，这与应用运行后的显示模式切换无关。可右键文件打开“属性”，勾选“解除锁定”，或执行 `tools/unblock-presenterdeck.ps1`。正式分发需要使用 Windows 代码签名证书签名安装包和可执行文件。
