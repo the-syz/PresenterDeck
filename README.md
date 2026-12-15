@@ -1,71 +1,151 @@
 # PresenterDeck
 
-Windows HTML 双屏演示播放器：观众屏显示网页幻灯片，讲师屏提供当前页、下一页、备注、计时、缩略图和交互控制。PDF 是兼容播放方式；PowerPoint/WPS 保留可选接口，默认关闭。
+> 在 Windows 上播放 **HTML 演示（纯网页幻灯片）** 的双屏演示工具：观众屏全屏放映，演讲者屏显示当前页 / 下一页、备注、计时器、时钟、缩略图，并支持画笔、激光、黑屏和交互页操作。
 
-## 开始使用
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)](#)
+[![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)](#)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![CI](../../actions/workflows/ci.yml/badge.svg)
 
-1. 双击 `dist/启动 PresenterDeck.cmd`，或直接打开 `dist/win-unpacked/PresenterDeck.exe`。
-2. 选择含 `deck.json` 的网页演示文件夹，确认观众屏与演讲者屏，然后开始放映。
-3. 单屏时，可在设置里开启“单屏时也显示演讲者窗口”。PDF 用“播放 PDF…”选择。
+**English TL;DR** — PresenterDeck is a Windows desktop presenter tool for **HTML slide decks** (`deck.json` + one HTML file per slide). It plays the deck on an audience screen and shows a PowerPoint-style presenter view (current/next slide, speaker notes, timer, clock, thumbnails, ink/laser/blackout, interactive slide control) on a second screen or as a floating window on a single screen. PDF decks are supported as a compatible fallback; PowerPoint/WPS COM integration is kept as an optional, experimental interface. Decks can be authored by AI using the bundled [html-deck skill](skills/html-deck/SKILL.md) and the [format spec](docs/HTML-DECK-SPEC.md); three example decks live in [`examples/`](examples).
 
-支持从资源管理器拖入演示文件夹/PDF，也支持 `PresenterDeck.exe D:\decks\my-talk`。PPT 选择与设置放在折叠的接口入口中。
+![控制台](docs/images/console.png)
 
-## 保留的能力
+| 演讲者视图 | 观众屏 |
+| --- | --- |
+| ![演讲者视图](docs/images/presenter.png) | ![观众屏](docs/images/audience.png) |
 
-- HTML 分页、分步显示、结束页、跳页与缩略图。
-- 当前页/下一页预览、备注字号、暂停计时、系统时钟。
-- 预览交互点击、滑块/拖动、只在观众屏执行的交互选项。
-- 黑屏、白屏、画笔、激光和清除。
-- 双屏布局、屏幕交换、热插拔后重新分配；单屏演讲者浮窗。
-- PDF 复用 HTML 播放窗口和演讲者界面；不提供 PDF 备注或动画。
-- PPT/WPS COM、接入已打开的演示文稿、截图、缩略图和 PDF 导出接口保留在可选模块中。
+## 功能特性
 
-`deck.json` 是主要维护格式。既有 reveal.js 目录识别入口保留，但其分页/备注同步尚未完成，不作为本轮验收通过功能。
+- **HTML 分页演示**：读取文件夹里的 `deck.json`，逐页播放任意 HTML；支持逐条显示（分步）、交互控件、页面状态保持、缩略图、结束页与跳页。
+- **PowerPoint 风格的演讲者视图**：当前页预览、下一页预览、备注（字号可调）、计时器（可暂停）、系统时钟、页码、缩略图条；演讲者窗口可内置「黑屏 / 画笔 / 激光 / 交互 / 清除」工具栏。
+- **双屏与单屏**：双屏时演讲者视图独占一块屏；单屏时可在设置中开启「单屏也显示演讲者小窗」。屏幕热插拔会自动重新分配，播放中可一键「交换屏幕」。
+- **预览即交互**：演讲者预览中的点击、滑块、拖动可直接操作当前 HTML 页面，并（可选）实时镜像到观众屏；也可设为「交互只在观众屏执行」。
+- **标注工具**：观众屏与演讲者屏同步的黑屏、白屏、红/白画笔、激光笔；画面逐帧跟随页面（含动画）。
+- **镜像（复制）模式**：检测到复制显示时给出提示条，可按 Win+P / 接收端切到扩展；设置里可选择每次询问、自动切换扩展或保持单屏。放映结束后恢复原来的显示模式。
+- **PDF 兼容播放**：选择 PDF 复用同一套 HTML 观众屏 / 演讲者视图 / 翻页逻辑（无备注与动画）。
+- **PPT / WPS 接口（实验，可选）**：通过 PowerShell COM 桥接真实 PowerPoint/WPS 放映、同步页码、抓取缩略图与备注导出 PDF；默认折叠，不在主流程中。
+- **AI 可直接生成**：配套 [HTML 演示格式规范](docs/HTML-DECK-SPEC.md) 与 [AI Skill](skills/html-deck/SKILL.md)，附 3 套由简到繁的示例 deck。
 
-## 开发与验证
+## 快速开始
+
+### 方式一：下载发行包（推荐）
+
+到 Releases 下载 `PresenterDeck-<version>-x64.zip`（或便携版 exe），解压后双击：
+
+```
+启动.cmd
+```
+
+> 请通过 `启动.cmd` 启动，它会在 Electron 之前拉起显示切换代理，之后在镜像模式下自动切扩展才具备条件。
+> 直接双击 `PresenterDeck.exe` 也能用，但需要切换显示模式时会提示通过启动器重开。
+> 便携单文件 exe 每次运行会重新解压，启动比 zip / 目录版慢。
+
+### 方式二：从源码运行
+
+需要 Windows 10/11、Node.js 20+、PowerShell 5.1。
 
 ```powershell
 npm ci
 npm start
-npm test
-npm run check:deck -- examples/product-launch
-npm run test:app
+# 或先打目录包再运行
 npm run build:dir
-npm run test:packaged
 ```
 
-- `npm test`：deck 加载和 HTTP 服务、PDF、公开 deck-kit、快捷键与布局测试。
-- `test:app` / `test:packaged`：以独立用户数据目录运行桌面自检，避免改动日常设置。报告分别写入 `.userdata-test-source/media/`、`.userdata-test-packaged/media/`。
-- 桌面自检不会切换显示模式或启动 Office。它验证 HTML/PDF 导航、分步、缩略图、交互和覆盖层，不能替代真实双屏、投屏器、Win10/Win11 或 Office 验收。
-- `npm run build:dir` 更新 `dist/win-unpacked/`；`npm run dist` 可另行生成便携包。旧单文件包不代表最新源码。
+### 开始放映
 
-## 目录
+1. 在控制台选择内容：**网页演示文件夹**（含 `deck.json`），或把文件夹直接拖进窗口，或 `PresenterDeck.exe D:\decks\my-talk`。
+2. 确认观众屏与演讲者屏。只有一块屏时，可在「设置」里勾选「单屏时也显示演讲者窗口」。
+3. 点击「开始放映」。按 `Esc` 结束。
 
-| 目录 | 用途 |
+示例 deck（直接拖进窗口即可）：
+
+| 示例 | 页数 | 展示内容 |
+| --- | --- | --- |
+| [`examples/minimal-3p`](examples/minimal-3p) | 3 | 最小结构：封面 + 三步分步页 + 选择页 |
+| [`examples/motion-lab`](examples/motion-lab) | 7 | 复杂动效：循环动画、出现/消失、3D 翻转、计数、分支状态机、交互联动、时间线编排 |
+| [`examples/product-launch`](examples/product-launch) | 12 | 完整发布会：分步、交互控件、拖动、弹窗、拖拽/画布镜像（含 `data-pd-interactive`） |
+
+## 制作你自己的 HTML 演示
+
+一个演示就是一个文件夹：
+
+```
+my-talk/
+├── deck.json          # 清单：标题、页面顺序、每页备注与分步数
+├── slides/01.html …   # 每页一个独立 HTML
+└── assets/…           # 共享样式、图片
+```
+
+最小 `deck.json`：
+
+```json
+{
+  "title": "我的分享",
+  "slides": [
+    { "file": "slides/01.html", "title": "封面", "notes": "开场 30 秒…" },
+    { "file": "slides/02.html", "title": "要点", "notes": "…", "steps": 3 }
+  ]
+}
+```
+
+- **完整规范**：[docs/HTML-DECK-SPEC.md](docs/HTML-DECK-SPEC.md)（分步、交互页、分页逻辑、备注、主题、自检等）。
+- **让 AI 帮你写**：把 [skills/html-deck/SKILL.md](skills/html-deck/SKILL.md) 交给任意编程 AI 助手（Claude / Codex / DeepSeek Harness 等），它会按规范产出一个可直接播放的演示文件夹。
+- **自检**：`node tools/check-deck.js examples/my-talk`（或 `PresenterDeck.exe --check-deck <文件夹>`）列出缺文件、缺备注、分步数等问题。
+
+## 键盘快捷键
+
+| 键 | 作用 |
 | --- | --- |
-| `src/main/` | 窗口/会话协调、HTML/PDF 服务、布局、系统桥和显示服务 |
-| `src/main/integrations/` | 按需加载的 PPT/WPS 适配器 |
-| `src/renderer/` | 控制台、演讲者页、观众页、覆盖层和共享交互 |
-| `native/` | 日常轻量系统桥、显示查询；可选 Office agent |
-| `tools/` | 开发启动/构建、deck 检查、自检和手动切屏入口 |
-| `examples/` | 3页最小示例、12页发布示例、7页动效示例 |
-| `test/` | 自动测试与测试素材 |
-| `docs/` | HTML 规范、显示模块说明、验收清单、清理记录 |
-| `archive/` | 历史诊断、实验和旧文档；不进入正式运行包 |
-| `artifacts/` | 本地历史构建和运行材料；Git 忽略 |
+| `→` `↓` `PageDown` `空格` `Enter` `N` | 下一步（分步 → 下一页） |
+| `←` `↑` `PageUp` `Backspace` `P` | 上一步 |
+| `B` / `W` | 黑屏 / 白屏 |
+| `E` / `L` / `C` | 画笔 / 激光 / 清除 |
+| `I` | 交互模式开关 |
+| `Esc` | 结束放映 |
 
-依赖、用户 profile、运行日志和构建输出均不提交 Git。开发不需要重新运行历史 Office/显示实验。
+（也可在演讲者窗口底部工具栏或用控制台按钮操作。）
 
-## 格式与交付说明
+## 项目结构
 
-网页格式见 [HTML-DECK-SPEC.md](docs/HTML-DECK-SPEC.md)，AI 制作指引见 [html-deck skill](skills/html-deck/SKILL.md)。公开的 `/__pdeck/shared/deck-kit.js` 保持单文件引入方式，已有演示无需额外增加脚本。
+| 目录 | 说明 |
+| --- | --- |
+| `src/main/` | 主进程：窗口与会话协调、HTML/PDF 本地服务、屏幕布局、显示切换、自检 |
+| `src/main/integrations/` | 可选 PPT/WPS COM 适配器（`ppt-controller.js` / `ppt.js`） |
+| `src/preload/` | 控制台 / 演讲者 / 观众窗口的 IPC 桥 |
+| `src/renderer/` | 控制台、演讲者页、观众页、覆盖层（黑屏/画笔/激光）与共享 `deck-kit.js` |
+| `native/` | PowerShell 系统桥：`agent.ps1`（可选 Office 接口）、`system.ps1` / `display-state.ps1`（显示与剪贴板查询） |
+| `tools/` | `check-deck.js` 检查器、`switch.ps1` / `display-broker.ps1` 显示切换、开发/自检入口、SmartScreen 解除锁定 |
+| `skills/html-deck/` | 给 AI 的 HTML 演示制作 skill |
+| `examples/` | 3 套示例演示 |
+| `test/` | 单元测试（`node --test`）与测试素材 |
+| `docs/` | 格式规范、显示切换说明、验收清单、截图 |
+| `dist-extra/`、`start-presenterdeck.ps1` | 打包时放入发行包根目录的启动器 |
 
-键位：→/↓/PageDown/空格/Enter/N 下一步；←/↑/PageUp/Backspace/P 上一步；B/W 黑白屏；E 画笔；L 激光；C 清除；Esc 结束。交互页可直接使用演讲者工具栏。
+## 开发与测试
 
-显示切换见 [显示切换模块](docs/显示切换模块.md)。目标机器切换失败时仍可按 Win+P 手动扩展；本轮不声称已解决所有环境下的自动切屏问题。未签名程序的 Windows 提示及 Office 本机问题需在目标机器确认。
+```powershell
+npm ci
+npm test                         # 单元测试：deck 加载/HTTP 服务、deck-kit 契约、快捷键、布局
+npm run check:deck -- examples/product-launch
+npm run test:app                 # 以独立 profile 启动桌面应用做端到端自检
+npm run build:dir                # 生成 dist/win-unpacked
+npm run test:packaged            # 对打包目录版做端到端自检
+npm run dist                     # 生成便携 exe（--win portable）; zip 在 package.json 中配置
+```
 
-2026-12-13 原始基线标签为 `baseline-2026-12-13`。历史开发说明已归档至 `archive/legacy/`；本轮整理说明见 [清理记录](docs/CLEANUP-2026-12-14.md)。
+- `test:app` / `test:packaged` 会使用独立用户数据目录（`.userdata-test-source` / `.userdata-test-packaged`），不会改动你的日常设置；报告写在对应目录的 `media/selftest-report.json`。
+- 桌面自检不切换显示模式、不启动 Office；真实双屏、投屏器、Windows 版本差异和 Office 本机问题需按 [验收清单](docs/verification-checklist.md) 在目标设备确认。
+- 显示模式切换的架构（启动器托管 broker、计划任务代理、QueryDisplayConfig 校验）见 [docs/display-switch.md](docs/display-switch.md)。
 
-### Windows SmartScreen
+## 已知限制
 
-开发阶段生成的 EXE 没有代码签名证书。Windows 可能在首次双击时显示 SmartScreen 警告，这与应用运行后的显示模式切换无关。可右键文件打开“属性”，勾选“解除锁定”，或执行 `tools/unblock-presenterdeck.ps1`。正式分发需要使用 Windows 代码签名证书签名安装包和可执行文件。
+- **未签名**：自构建的 EXE 没有代码签名证书，首次运行可能被 Windows SmartScreen 拦截；可点「更多信息 → 仍要运行」，或运行 `tools/unblock-presenterdeck.ps1` 解除锁定。正式分发需要签名证书。
+- **显示切换依赖桌面会话**：从桌面 / 启动器启动时可切换扩展；在没有交互桌面的环境（服务、部分调度方式）无法改显示拓扑。镜像模式下若接收端 / 投屏器把外接屏暴露为虚拟复制屏，任何程序都可能切不出扩展，此时按 Win+P 手动切到扩展。
+- **PPT / WPS 接口为实验功能**：需要本机 Office 与 PowerShell COM 正常；默认折叠在「PPT 接口（实验功能）」中，未纳入自动回归。
+- **reveal.js 文件夹**：已保留识别入口，但完整的分页 / 备注同步尚未实现，请优先使用 `deck.json` 规范。
+- **便携单文件 exe**：每次启动重新解压较慢；推荐使用 zip / 目录版。
+
+## License
+
+[MIT](LICENSE)

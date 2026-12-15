@@ -437,7 +437,17 @@ function bind() {
     };
   });
 
-  pd.onState((s) => { state = s; render(); });
+  pd.onState((s) => {
+    state = s;
+    // 从控制台外部（CLI / 拖入 / 打开）开始的演示：同步内容卡片，避免还显示“未选择”
+    const live = s && s.session;
+    if (live && live.kind !== 'ppt' && live.deck && live.deck.folder) {
+      deckFolder = live.deck.folder; pptFile = ''; sourceKind = 'html';
+    } else if (live && live.kind === 'ppt' && live.file) {
+      pptFile = live.file; deckFolder = ''; sourceKind = 'ppt';
+    }
+    render();
+  });
   pd.onFrame((f) => { /* console keeps a small preview optional */ });
 }
 

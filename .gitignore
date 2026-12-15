@@ -34,7 +34,6 @@ __pycache__/
 Thumbs.db
 Desktop.ini
 
-# Local historical artifacts and verification output
-/archive/**/*.log
+# Local historical artifacts
+/archive/
 /artifacts/
-/archive/test-runtime/
