@@ -28,6 +28,9 @@ __pycache__/
 /test/aclfix-target/
 /test/asar-old/
 
+# Editor backups created next to deck files
+**/.presenterdeck-backups/
+
 # Local editor and OS files
 /.vscode/
 /.idea/

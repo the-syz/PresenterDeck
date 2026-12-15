@@ -143,8 +143,8 @@ npm run dist                     # 生成 zip 发行包（--win zip，输出到 
 推一个 `v*` 标签（或手动运行 GitHub Actions 的 **Release** workflow）会自动执行测试、构建 zip 并创建 GitHub Release：
 
 ```powershell
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 ## 已知限制
