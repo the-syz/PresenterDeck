@@ -5,7 +5,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)](#)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)](#)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-![CI](../../actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/the-syz/PresenterDeck/actions/workflows/ci.yml/badge.svg)
 
 **English TL;DR** — PresenterDeck is a Windows desktop presenter tool for **HTML slide decks** (`deck.json` + one HTML file per slide). It plays the deck on an audience screen and shows a PowerPoint-style presenter view (current/next slide, speaker notes, timer, clock, thumbnails, ink/laser/blackout, interactive slide control) on a second screen or as a floating window on a single screen. PDF decks are supported as a compatible fallback; PowerPoint/WPS COM integration is kept as an optional, experimental interface. Decks can be authored by AI using the bundled [html-deck skill](skills/html-deck/SKILL.md) and the [format spec](skills/html-deck/references/HTML-DECK-SPEC.md); three example decks live in [`examples/`](examples).
 
@@ -22,6 +22,7 @@
 - **双屏与单屏**：双屏时演讲者视图独占一块屏；单屏时可在设置中开启「单屏也显示演讲者小窗」。屏幕热插拔会自动重新分配，播放中可一键「交换屏幕」。
 - **预览即交互**：演讲者预览中的点击、滑块、拖动可直接操作当前 HTML 页面，并（可选）实时镜像到观众屏；也可设为「交互只在观众屏执行」。
 - **标注工具**：观众屏与演讲者屏同步的黑屏、白屏、红/白画笔、激光笔；画面逐帧跟随页面（含动画）。
+- **内置 HTML 编辑器**：在控制台选择演示后即可修改备注、页面文字、标准分步动效与页面开放的动画参数；支持展示页 / 演讲者视图双窗口草稿预演、自动备份与撤销重做，详见 [HTML 编辑器](docs/html-editor.md)。
 - **镜像（复制）模式**：检测到复制显示时给出提示条，可按 Win+P / 接收端切到扩展；设置里可选择每次询问、自动切换扩展或保持单屏。放映结束后恢复原来的显示模式。
 - **PDF 兼容播放**：选择 PDF 复用同一套 HTML 观众屏 / 演讲者视图 / 翻页逻辑（无备注与动画）。
 - **PPT / WPS 接口（实验，可选）**：通过 PowerShell COM 桥接真实 PowerPoint/WPS 放映、同步页码、抓取缩略图与备注导出 PDF；默认折叠，不在主流程中。
@@ -90,7 +91,6 @@ my-talk/
 ```
 
 - **完整规范**：[格式规范](skills/html-deck/references/HTML-DECK-SPEC.md)（分步、交互页、分页逻辑、备注、主题、自检等）。
-- **让 AI 帮你写**：把整个 [skills/html-deck/](skills/html-deck/) 文件夹（包含 `SKILL.md` 和 `references/`）交给任意编程 AI 助手（Claude / Codex / DeepSeek Harness 等），它会按规范产出一个可直接播放的演示文件夹。
 - **自检**：`node tools/check-deck.js examples/my-talk`（或 `PresenterDeck.exe --check-deck <文件夹>`）列出缺文件、缺备注、分步数等问题。
 
 ### 用 AI 写演示：`html-deck` Skill
@@ -135,12 +135,10 @@ my-talk/
 | `skills/html-deck/` | 给 AI 的 HTML 演示制作 skill |
 | `examples/` | 3 套示例演示 |
 | `test/` | 单元测试（`node --test`）与测试素材 |
-| `docs/` | 格式规范、显示切换说明、验收清单、截图 |
+| `docs/` | 开发文档（HTML 编辑器、显示切换）与截图 |
 | `dist-extra/`、`start-presenterdeck.ps1` | 打包时放入发行包根目录的启动器 |
 
 ## 开发与测试
-
-控制台新增「编辑 HTML 演示」：支持备注、页面文字、标准分步动效、页面显式开放的动画参数，以及展示页/演讲者视图双窗口草稿预演。保存自动备份，支持撤销和重做。使用方式与兼容边界见 [HTML 编辑器](docs/html-editor.md)。
 
 ```powershell
 npm ci
@@ -153,22 +151,12 @@ npm run dist                     # 生成 zip 发行包（--win zip，输出到 
 ```
 
 - `test:app` / `test:packaged` 会使用独立用户数据目录（`.userdata-test-source` / `.userdata-test-packaged`），不会改动你的日常设置；报告写在对应目录的 `media/selftest-report.json`。
-- 桌面自检不切换显示模式、不启动 Office；真实双屏、投屏器、Windows 版本差异和 Office 本机问题需按 [验收清单](docs/verification-checklist.md) 在目标设备确认。
-- 显示模式切换的架构（启动器托管 broker、计划任务代理、QueryDisplayConfig 校验）见 [docs/display-switch.md](docs/display-switch.md)。
-
-## 发布版本
-
-推一个 `v*` 标签（或手动运行 GitHub Actions 的 **Release** workflow）会自动执行测试、构建 zip 并创建 GitHub Release：
-
-```powershell
-git tag v0.2.1
-git push origin v0.2.1
-```
+- 显示模式切换的架构（启动器托管的本地代理、QueryDisplayConfig 校验）见 [docs/display-switch.md](docs/display-switch.md)。
 
 ## 已知限制
 
-- **PPT / WPS 接口为实验功能**：需要本机 Office 与 PowerShell COM 正常；默认折叠在「PPT 接口（实验功能）」中，未纳入自动回归。
-- **reveal.js 文件夹**：已保留识别入口，但完整的分页 / 备注同步尚未实现，请优先使用 `deck.json` 规范。
+- **PPT / WPS 接口为实验功能**：需本机安装 PowerPoint 或 WPS 且 PowerShell COM 正常；默认折叠在控制台「PPT 接口（实验功能）」中，日常演示建议优先使用 HTML 或 PDF 兼容播放。
+- **reveal.js 文件夹**：仅保留识别入口，完整的分页与备注同步尚未实现，请优先使用 `deck.json` 规范。
 
 ## License
 
