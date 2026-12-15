@@ -13,8 +13,7 @@
     "test:app": "node tools/run-app-test.js",
     "test:packaged": "node tools/run-app-test.js --packaged",
     "build:dir": "electron-builder --dir --win --x64",
-    "pack": "electron-builder --win portable --x64",
-    "dist": "electron-builder --win portable --x64"
+    "dist": "electron-builder --win zip --x64"
   },
   "devDependencies": {
     "electron": "^45.6.1",
@@ -57,17 +56,9 @@
     ],
     "win": {
       "target": [
-        {
-          "target": "portable"
-        },
-        {
-          "target": "zip"
-        }
+        "zip"
       ],
       "artifactName": "PresenterDeck-${version}-${arch}.${ext}"
-    },
-    "portable": {
-      "artifactName": "PresenterDeck-${version}-portable.exe"
     },
     "extraFiles": [
       {

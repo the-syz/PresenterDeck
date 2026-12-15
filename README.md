@@ -31,15 +31,11 @@
 
 ### 方式一：下载发行包（推荐）
 
-到 Releases 下载 `PresenterDeck-<version>-x64.zip`（或便携版 exe），解压后双击：
+到 Releases 下载 `PresenterDeck-<version>-x64.zip`，解压后直接双击 `PresenterDeck.exe` 即可使用；如需镜像模式下自动切换扩展，请双击 `启动.cmd`。
 
-```
-启动.cmd
-```
-
-> 请通过 `启动.cmd` 启动，它会在 Electron 之前拉起显示切换代理，之后在镜像模式下自动切扩展才具备条件。
-> 直接双击 `PresenterDeck.exe` 也能用，但需要切换显示模式时会提示通过启动器重开。
-> 便携单文件 exe 每次运行会重新解压，启动比 zip / 目录版慢。
+> 当前只提供 zip 发行包。直接双击 `PresenterDeck.exe` 即可正常播放 HTML / PDF 演示；
+> 需要通过镜像模式自动切换扩展时，请改用 `启动.cmd`，它会在 Electron 之前拉起显示切换代理，
+> 若直接用 exe 启动且需要切换显示模式，程序会提示通过启动器重开。
 
 ### 方式二：从源码运行
 
@@ -131,7 +127,7 @@ npm run check:deck -- examples/product-launch
 npm run test:app                 # 以独立 profile 启动桌面应用做端到端自检
 npm run build:dir                # 生成 dist/win-unpacked
 npm run test:packaged            # 对打包目录版做端到端自检
-npm run dist                     # 生成便携 exe（--win portable）; zip 在 package.json 中配置
+npm run dist                     # 生成 zip 发行包（--win zip，输出到 dist/）
 ```
 
 - `test:app` / `test:packaged` 会使用独立用户数据目录（`.userdata-test-source` / `.userdata-test-packaged`），不会改动你的日常设置；报告写在对应目录的 `media/selftest-report.json`。
@@ -140,11 +136,10 @@ npm run dist                     # 生成便携 exe（--win portable）; zip 在
 
 ## 已知限制
 
-- **未签名**：自构建的 EXE 没有代码签名证书，首次运行可能被 Windows SmartScreen 拦截；可点「更多信息 → 仍要运行」，或运行 `tools/unblock-presenterdeck.ps1` 解除锁定。正式分发需要签名证书。
+- **未签名**：自构建的 EXE 没有代码签名证书，首次运行可能被 Windows SmartScreen / 安全警告拦截；可点「更多信息 → 仍要运行」或允许运行，也可运行 `tools/unblock-presenterdeck.ps1` 解除下载文件的锁定（MOTW）。正式分发建议配置签名证书。
 - **显示切换依赖桌面会话**：从桌面 / 启动器启动时可切换扩展；在没有交互桌面的环境（服务、部分调度方式）无法改显示拓扑。镜像模式下若接收端 / 投屏器把外接屏暴露为虚拟复制屏，任何程序都可能切不出扩展，此时按 Win+P 手动切到扩展。
 - **PPT / WPS 接口为实验功能**：需要本机 Office 与 PowerShell COM 正常；默认折叠在「PPT 接口（实验功能）」中，未纳入自动回归。
 - **reveal.js 文件夹**：已保留识别入口，但完整的分页 / 备注同步尚未实现，请优先使用 `deck.json` 规范。
-- **便携单文件 exe**：每次启动重新解压较慢；推荐使用 zip / 目录版。
 
 ## License
 

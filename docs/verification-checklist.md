@@ -46,6 +46,6 @@ npm run test:packaged
 
 ## 交付检查
 
-- `dist/win-unpacked/启动.cmd` 启动新目录版；旧 portable 包需重新构建后才含最新变更。
+- `dist/win-unpacked/启动.cmd` 启动新目录版（或解压 zip 后运行其中的 `启动.cmd`）。
 - 自检报告与用户 profile 位于 `.userdata-test-*` 和 `.userdata/`，不提交 Git。
 - 检查 `git status --short`，确认只有本轮源码、测试、文档和归档改动。
