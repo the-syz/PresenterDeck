@@ -15,7 +15,7 @@ description: 制作或修改可由 PresenterDeck 播放和编辑的 HTML 演示�
 
 ## 必须满足的播放约定
 
-详细字段与运行行为见 [HTML-DECK-SPEC.md](../../docs/HTML-DECK-SPEC.md)。若无法访问该文档，下面的最小契约仍可直接使用。
+制作或修改演示前，读取本 skill 自带的 [完整格式规范](references/HTML-DECK-SPEC.md)。`SKILL.md` 说明制作原则，`references/HTML-DECK-SPEC.md` 说明详细字段与运行行为；分发时保留整个 `html-deck` 文件夹。下面同时列出最小契约，便于快速检查。
 
 ```text
 演示文件夹/

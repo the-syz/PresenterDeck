@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![CI](../../actions/workflows/ci.yml/badge.svg)
 
-**English TL;DR** — PresenterDeck is a Windows desktop presenter tool for **HTML slide decks** (`deck.json` + one HTML file per slide). It plays the deck on an audience screen and shows a PowerPoint-style presenter view (current/next slide, speaker notes, timer, clock, thumbnails, ink/laser/blackout, interactive slide control) on a second screen or as a floating window on a single screen. PDF decks are supported as a compatible fallback; PowerPoint/WPS COM integration is kept as an optional, experimental interface. Decks can be authored by AI using the bundled [html-deck skill](skills/html-deck/SKILL.md) and the [format spec](docs/HTML-DECK-SPEC.md); three example decks live in [`examples/`](examples).
+**English TL;DR** — PresenterDeck is a Windows desktop presenter tool for **HTML slide decks** (`deck.json` + one HTML file per slide). It plays the deck on an audience screen and shows a PowerPoint-style presenter view (current/next slide, speaker notes, timer, clock, thumbnails, ink/laser/blackout, interactive slide control) on a second screen or as a floating window on a single screen. PDF decks are supported as a compatible fallback; PowerPoint/WPS COM integration is kept as an optional, experimental interface. Decks can be authored by AI using the bundled [html-deck skill](skills/html-deck/SKILL.md) and the [format spec](skills/html-deck/references/HTML-DECK-SPEC.md); three example decks live in [`examples/`](examples).
 
 ![控制台](docs/images/console.png)
 
@@ -25,7 +25,7 @@
 - **镜像（复制）模式**：检测到复制显示时给出提示条，可按 Win+P / 接收端切到扩展；设置里可选择每次询问、自动切换扩展或保持单屏。放映结束后恢复原来的显示模式。
 - **PDF 兼容播放**：选择 PDF 复用同一套 HTML 观众屏 / 演讲者视图 / 翻页逻辑（无备注与动画）。
 - **PPT / WPS 接口（实验，可选）**：通过 PowerShell COM 桥接真实 PowerPoint/WPS 放映、同步页码、抓取缩略图与备注导出 PDF；默认折叠，不在主流程中。
-- **AI 可直接生成**：配套 [HTML 演示格式规范](docs/HTML-DECK-SPEC.md) 与 [AI Skill](skills/html-deck/SKILL.md)，附 3 套由简到繁的示例 deck。
+- **AI 可直接生成**：配套 [HTML 演示格式规范](skills/html-deck/references/HTML-DECK-SPEC.md) 与 [AI Skill](skills/html-deck/SKILL.md)，附 3 套由简到繁的示例 deck。
 
 ## 快速开始
 
@@ -87,8 +87,8 @@ my-talk/
 }
 ```
 
-- **完整规范**：[docs/HTML-DECK-SPEC.md](docs/HTML-DECK-SPEC.md)（分步、交互页、分页逻辑、备注、主题、自检等）。
-- **让 AI 帮你写**：把 [skills/html-deck/SKILL.md](skills/html-deck/SKILL.md) 交给任意编程 AI 助手（Claude / Codex / DeepSeek Harness 等），它会按规范产出一个可直接播放的演示文件夹。
+- **完整规范**：[格式规范](skills/html-deck/references/HTML-DECK-SPEC.md)（分步、交互页、分页逻辑、备注、主题、自检等）。
+- **让 AI 帮你写**：把整个 [skills/html-deck/](skills/html-deck/) 文件夹（包含 `SKILL.md` 和 `references/`）交给任意编程 AI 助手（Claude / Codex / DeepSeek Harness 等），它会按规范产出一个可直接播放的演示文件夹。
 - **自检**：`node tools/check-deck.js examples/my-talk`（或 `PresenterDeck.exe --check-deck <文件夹>`）列出缺文件、缺备注、分步数等问题。
 
 ## 键盘快捷键
