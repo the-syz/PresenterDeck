@@ -47,6 +47,14 @@ let presenterWin = null;
 let replacingPresenter = null;
 let overlayWin = null;
 let overlayMode = 'clear';
+let audienceToolMode = 'clear';
+function setAudienceTool(mode) {
+  audienceToolMode = mode;
+  if (audienceWin && !audienceWin.isDestroyed()) audienceWin.webContents.send('pd:overlay', {
+    local: true, mode, color: settings.get('inkColor'), width: settings.get('inkWidth'),
+  });
+}
+
 
 let agent = null;
 let systemAgent = null;
@@ -349,6 +357,11 @@ function attachKeys(win) {
     const action = actionForKey(input);
     if (!action) return;
     event.preventDefault();
+    if (layout.singleScreen && html && ['ink','laser','clear'].includes(action)) {
+      setAudienceTool(action === audienceToolMode ? 'clear' : action);
+      return;
+    }
+    if (action === 'stop' && audienceToolMode !== 'clear') { setAudienceTool('clear'); return; }
     if (action === 'next') onNextKey();
     else if (action === 'prev') onPrevKey();
     else if (action === 'stop') stopShow().catch(error => log('stop failed', error.message));
@@ -741,6 +754,7 @@ function presenterUrl() {
 }
 
 function stopHtml() {
+  audienceToolMode = 'clear';
   thumbnailGeneration++;
   if (deckServer) { deckServer.stop(); deckServer = null; }
   deckThumbs = [];
@@ -1165,7 +1179,10 @@ function registerIpc() {
     try { overlayWin.webContents.send('pd:ink', m); } catch (err) { }
   });
 
-  ipcMain.handle('pd:overlay', async (e, mode) => { ensureOverlay(); setOverlayMode(mode); return true; });
+  ipcMain.handle('pd:overlay', async (e, mode) => {
+    if (layout.singleScreen && html && ['ink','laser','clear'].includes(mode)) { setAudienceTool(mode); return true; }
+    ensureOverlay(); setOverlayMode(mode); return true;
+  });
 
   ipcMain.handle('pd:openPresenter', async () => {
     ensurePresenter();

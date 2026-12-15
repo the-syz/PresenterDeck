@@ -138,11 +138,42 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
       const image=await player('presenter').webContents.capturePage(); fs.writeFileSync(path.join(mediaDir,'selftest-presenter.png'),image.toPNG());
       await invoke('stop');
     });
+    await check('Single-screen tools and pointer exit', async () => {
+      const win = new BrowserWindow({show:false, webPreferences:{contextIsolation:false}});
+      try {
+        await win.loadURL('about:blank');
+        await win.webContents.executeJavaScript(`window.testCalls=[];window.pd={
+          onOverlay:cb=>window.testOverlay=cb,onState:cb=>window.testState=cb,onSlide:cb=>window.testSlide=cb,
+          getState:async()=>({layout:{singleScreen:true},session:{kind:'html'}}),
+          overlay:mode=>window.testCalls.push(mode),stop:()=>window.testCalls.push('stop')};void 0;`);
+        await win.webContents.executeJavaScript(fs.readFileSync(path.join(root, app.isPackaged ? 'app.asar/src/renderer/audience/single-tools.js' : 'src/renderer/audience/single-tools.js'),'utf8'));
+        const result = await win.webContents.executeJavaScript(`(async()=>{
+          await Promise.resolve();
+          const bar=document.querySelector('#singleTools'), ink=document.querySelector('#singleInk');
+          document.querySelector('#singleToolsHotspot').dispatchEvent(new PointerEvent('pointerenter'));
+          const shown=!bar.hidden && bar.classList.contains('visible');
+          bar.querySelector('[data-mode=ink]').click();
+          const drawing=ink.style.pointerEvents==='auto';
+          ink.dispatchEvent(new PointerEvent('pointerdown',{clientX:100,clientY:100,pointerId:1}));
+          ink.dispatchEvent(new PointerEvent('pointermove',{clientX:140,clientY:140,pointerId:1}));
+          ink.dispatchEvent(new PointerEvent('pointerup',{pointerId:1}));
+          const painted=ink.getContext('2d').getImageData(Math.round(120*devicePixelRatio),Math.round(120*devicePixelRatio),1,1).data[3]>0;
+          bar.querySelector('[data-mode=laser]').click();
+          ink.dispatchEvent(new PointerEvent('pointermove',{clientX:200,clientY:150}));
+          const laser=!document.querySelector('#singleLaser').hidden;
+          ink.dispatchEvent(new MouseEvent('contextmenu',{cancelable:true}));
+          const exited=ink.style.pointerEvents==='none' && testCalls.at(-1)==='clear';
+          testState({layout:{singleScreen:false},session:{}});
+          return {shown,drawing,painted,laser,exited,dualHidden:bar.hidden};
+        })()`);
+        assert.deepEqual(result,{shown:true,drawing:true,painted:true,laser:true,exited:true,dualHidden:true});
+      } finally { win.destroy(); }
+    });
     await check('Renderer errors', async () => assert.deepEqual(errors, []));
   } catch {} finally {
     try { await invoke('stop'); await invoke('setSettings',originalSettings); } catch {}
   }
-  const report={at:new Date().toISOString(),ok:steps.length === 10 && steps.every(s=>s.ok),steps,limitations:['No display topology changes or Office activation performed.','PDF transport/navigation checked; embedded PDF rendering requires visual confirmation.']};
+  const report={at:new Date().toISOString(),ok:steps.length === 11 && steps.every(s=>s.ok),steps,limitations:['No display topology changes or Office activation performed.','PDF transport/navigation checked; embedded PDF rendering requires visual confirmation.']};
   fs.writeFileSync(path.join(mediaDir,'selftest-report.json'),JSON.stringify(report,null,2));
   return report;
 }
