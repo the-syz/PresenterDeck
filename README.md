@@ -91,6 +91,22 @@ my-talk/
 - **让 AI 帮你写**：把整个 [skills/html-deck/](skills/html-deck/) 文件夹（包含 `SKILL.md` 和 `references/`）交给任意编程 AI 助手（Claude / Codex / DeepSeek Harness 等），它会按规范产出一个可直接播放的演示文件夹。
 - **自检**：`node tools/check-deck.js examples/my-talk`（或 `PresenterDeck.exe --check-deck <文件夹>`）列出缺文件、缺备注、分步数等问题。
 
+### 用 AI 写演示：`html-deck` Skill
+
+`skills/html-deck/` 是一个自包含的 AI 制作 skill（`SKILL.md` 讲制作原则，`references/HTML-DECK-SPEC.md` 是完整播放规范），适用于 Claude Code、Codex、DeepSeek Harness 等支持 skill / 自定义指令的编程助手；不支持的助手也可以直接把整个文件夹连同材料一起发给它。
+
+**获取方式**
+
+1. 到 [Releases](https://github.com/the-syz/PresenterDeck/releases) 下载 `PresenterDeck-skill-html-deck-<version>.zip`，解压得到 `html-deck/` 文件夹（也可从发行包 zip 的 `resources/skills/html-deck/` 里取）；
+2. 或直接使用仓库里的 [`skills/html-deck/`](skills/html-deck/)。
+
+**使用方式**
+
+- 放进助手的 skills 目录，或直接把 `html-deck/` 文件夹交给它；
+- 然后一句话即可，例如：*“按这个 html-deck skill，把下面的大纲做成 PresenterDeck 演示：……（可以附上素材、讲稿或参考页面）”*；
+- 生成后把演示文件夹拖进 PresenterDeck 就能播放，也可以运行 `node tools/check-deck.js <演示文件夹>` 先跑一遍自检。
+- 规范与 3 套示例见 [`examples/`](examples/)：`minimal-3p`（最小结构）、`motion-lab`（复杂动效）、`product-launch`（完整发布会）。
+
 ## 键盘快捷键
 
 | 键 | 作用 |
