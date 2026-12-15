@@ -31,7 +31,7 @@
 
 ### 方式一：下载发行包（推荐）
 
-到 Releases 下载 `PresenterDeck-<version>-x64.zip`，解压后直接双击 `PresenterDeck.exe` 即可使用；如需镜像模式下自动切换扩展，请双击 `启动.cmd`。
+到 [Releases](https://github.com/the-syz/PresenterDeck/releases) 下载 `PresenterDeck-<version>-x64.zip`，解压后直接双击 `PresenterDeck.exe` 即可使用；如需镜像模式下自动切换扩展，请双击 `启动.cmd`。
 
 > 当前只提供 zip 发行包。直接双击 `PresenterDeck.exe` 即可正常播放 HTML / PDF 演示；
 > 需要通过镜像模式自动切换扩展时，请改用 `启动.cmd`，它会在 Electron 之前拉起显示切换代理，
@@ -133,6 +133,15 @@ npm run dist                     # 生成 zip 发行包（--win zip，输出到 
 - `test:app` / `test:packaged` 会使用独立用户数据目录（`.userdata-test-source` / `.userdata-test-packaged`），不会改动你的日常设置；报告写在对应目录的 `media/selftest-report.json`。
 - 桌面自检不切换显示模式、不启动 Office；真实双屏、投屏器、Windows 版本差异和 Office 本机问题需按 [验收清单](docs/verification-checklist.md) 在目标设备确认。
 - 显示模式切换的架构（启动器托管 broker、计划任务代理、QueryDisplayConfig 校验）见 [docs/display-switch.md](docs/display-switch.md)。
+
+## 发布版本
+
+推一个 `v*` 标签（或手动运行 GitHub Actions 的 **Release** workflow）会自动执行测试、构建 zip 并创建 GitHub Release：
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
 
 ## 已知限制
 
