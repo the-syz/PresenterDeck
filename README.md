@@ -37,6 +37,8 @@
 > 需要通过镜像模式自动切换扩展时，请改用 `启动.cmd`，它会在 Electron 之前拉起显示切换代理，
 > 若直接用 exe 启动且需要切换显示模式，程序会提示通过启动器重开。
 
+解压后可以双击包内的 **`创建快捷方式.cmd`**，它会在桌面生成 `PresenterDeck.lnk`，指向本包里的 `启动.cmd`（移动或重命名文件夹后重新运行一次即可）。
+
 ### 方式二：从源码运行
 
 需要 Windows 10/11、Node.js 20+、PowerShell 5.1。
@@ -159,8 +161,8 @@ npm run dist                     # 生成 zip 发行包（--win zip，输出到 
 推一个 `v*` 标签（或手动运行 GitHub Actions 的 **Release** workflow）会自动执行测试、构建 zip 并创建 GitHub Release：
 
 ```powershell
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.2.1
+git push origin v0.2.1
 ```
 
 ## 已知限制

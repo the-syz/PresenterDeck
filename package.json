@@ -1,6 +1,6 @@
 {
   "name": "presenterdeck",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Windows desktop presenter: HTML slide decks with dual-screen presenter view, PDF fallback, links, timer, thumbnails; optional experimental PowerPoint/WPS COM integration",
   "main": "src/main/main.js",
   "author": "Presenterdeck",
@@ -68,6 +68,14 @@
       {
         "from": "start-presenterdeck.ps1",
         "to": "start-presenterdeck.ps1"
+      },
+      {
+        "from": "dist-extra/创建快捷方式.cmd",
+        "to": "创建快捷方式.cmd"
+      },
+      {
+        "from": "dist-extra/make-shortcut.ps1",
+        "to": "make-shortcut.ps1"
       },
       {
         "from": "tools/display-broker.ps1",
