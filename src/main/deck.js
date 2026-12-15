@@ -80,7 +80,7 @@ function loadDeck(folder) {
       if (!fs.existsSync(file)) throw new Error('deck.json 第 ' + (i + 1) + ' 页文件不存在：' + rel);
       const html = /\.html?$/i.test(rel) ? readIfExists(file) : null;
       const metaSteps = extractMeta(html, 'deck-steps');
-      const notes = (s.notes != null && String(s.notes).trim())
+      const notes = (s.notes != null)
         ? String(s.notes)
         : extractNotes(html);
       return {
@@ -252,6 +252,11 @@ class DeckServer {
     const target = st.isDirectory() ? path.join(file, 'index.html') : file;
     let data;
     try { data = fs.readFileSync(target); } catch { res.writeHead(404).end('not found'); return; }
+    if (/\.html?$/i.test(target) && /data-pd-effect\s*=/.test(data.toString('utf8'))) {
+      let source = data.toString('utf8');
+      if (!/deck-kit\.js/.test(source)) source += '\n<script src="/__pdeck/shared/deck-kit.js"></script>';
+      data = Buffer.from(source + '\n<script src="/__pdeck/shared/editor-motion.js"></script>');
+    }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(target).toLowerCase()] || 'application/octet-stream',
       'Cache-Control': 'no-store',

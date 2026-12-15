@@ -15,6 +15,14 @@ let deckFolder = '';
 let busy = false;
 let toastTimer = null;
 
+document.getElementById('editDeckBtn').onclick = async () => {
+  try {
+    if (state?.session) { toast('请先结束放映，再编辑演示文件', true); return; }
+    const folder = sourceKind === 'html' && deckFolder && !/\.pdf$/i.test(deckFolder) ? deckFolder : await pd.chooseDeck();
+    if (folder) await pd.editDeck(folder);
+  } catch (error) { toast(error.message, true); }
+};
+
 function toast(msg, isError) {
   const el = $('#toast');
   el.hidden = false;

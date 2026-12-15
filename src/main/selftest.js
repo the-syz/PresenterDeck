@@ -169,11 +169,54 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
         assert.deepEqual(result,{shown:true,drawing:true,painted:true,laser:true,exited:true,dualHidden:true});
       } finally { win.destroy(); }
     });
+    await check('HTML editor source save and both draft previews', async () => {
+      const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pd-editor-app-'));
+      let editWin;
+      try {
+        fs.cpSync(path.join(root,'examples/minimal-3p'),folder,{recursive:true});
+        await invoke('editDeck',folder);
+        editWin=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('/__editor/ui/'));
+        assert.ok(editWin);
+        const editJS=code=>editWin.webContents.executeJavaScript(code);
+        const origin=new URL(editWin.webContents.getURL()).origin;
+        const preview=kind=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().startsWith(origin+'/__pdeck/'+kind+'/'));
+        const audienceJS=code=>preview('audience').webContents.executeJavaScript(code);
+        await until(()=>editJS('!!document.querySelector("#canvas").contentDocument?.querySelector("h1")'),'Editor canvas missing');
+        await editJS('document.querySelector("#canvas").contentDocument.querySelector("h1").click();document.querySelector("#text").value="修改后的标题";document.querySelector("#applyText").click();void 0;');
+        await until(()=>editJS('document.querySelector("#canvas").contentDocument?.querySelector("h1")?.textContent === "修改后的标题"'),'Text edit did not reach draft');
+        await editJS('document.querySelector("#canvas").contentDocument.querySelector("h1").click();document.querySelector("#effect").value="left";document.querySelector("#motionStep").value="2";document.querySelector("#applyMotion").click();void 0;');
+        await until(()=>editJS('document.querySelector("#canvas").contentDocument?.querySelector("h1")?.dataset.pdEffect === "left"'),'Motion edit missing');
+        await editJS('document.querySelector("#notes").value="草稿演讲备注";document.querySelector("#notes").dispatchEvent(new Event("input"));document.querySelector("#both").click();void 0;');
+        await until(()=>!!preview('audience')&&!!preview('presenter'),'Draft preview windows missing');
+        await until(()=>preview('presenter').webContents.executeJavaScript('document.querySelector("#notes").textContent === "草稿演讲备注"'),'Presenter draft notes missing');
+        try {await until(()=>audienceJS('document.querySelector("#slideFrame").contentDocument?.querySelector("h1")?.textContent === "修改后的标题"'),'Audience draft text missing');}
+        catch(error){throw Error(error.message+' '+await audienceJS('JSON.stringify({url:document.querySelector("#slideFrame")?.src,body:document.querySelector("#slideFrame")?.contentDocument?.body?.innerText,html:document.body.innerHTML.slice(-800)})'));}
+        const opacity=()=>audienceJS('getComputedStyle(document.querySelector("#slideFrame").contentDocument.querySelector("h1")).opacity');
+        await until(async()=>Number(await opacity())<.01,'Draft element must be hidden before its step');
+        await audienceJS('pd.htmlNext()');
+        try{await until(async()=>Number(await opacity())>.99,'Draft step animation did not play');}
+        catch(error){throw Error(error.message+' '+await audienceJS('(async()=>{const f=document.querySelector("#slideFrame"),h=f.contentDocument.querySelector("h1");return JSON.stringify({state:await pd.getState(),html:h.outerHTML,style:f.contentWindow.getComputedStyle(h).cssText,opacity:f.contentWindow.getComputedStyle(h).opacity})})()'));}
+        assert.equal((await invoke('getState')).session,null,'Preview must not start a live presentation');
+        await editJS('document.querySelector("#save").click();void 0;');
+        await until(()=>editJS('editor.call("load",1).then(s=>!s.dirty)'),'Editor save failed');
+        assert.match(fs.readFileSync(path.join(folder,'slides/01.html'),'utf8'),/修改后的标题/);
+        assert.equal(JSON.parse(fs.readFileSync(path.join(folder,'deck.json'),'utf8')).slides[0].notes,'草稿演讲备注');
+        assert.ok(fs.readdirSync(path.join(folder,'.presenterdeck-backups')).length);
+        const image=await editWin.webContents.capturePage();fs.writeFileSync(path.join(mediaDir,'selftest-editor.png'),image.toPNG());
+        editWin.close();editWin=null;
+        await invoke('openDeck',folder);
+        await until(()=>content('document.querySelector("#slideFrame").contentDocument?.querySelector("h1")?.textContent === "修改后的标题"'),'Saved HTML did not open in live player');
+        await invoke('next');
+        await until(()=>content('document.querySelector("#slideFrame").contentDocument?.querySelector("h1")?.classList.contains("pd-on")'),'Saved motion runtime missing from live player');
+        assert.equal((await invoke('getState')).session.deck.slides[0].notes,'草稿演讲备注');
+        await invoke('stop');
+      } finally {if(editWin&&!editWin.isDestroyed())editWin.destroy();fs.rmSync(folder,{recursive:true,force:true});}
+    });
     await check('Renderer errors', async () => assert.deepEqual(errors, []));
   } catch {} finally {
     try { await invoke('stop'); await invoke('setSettings',originalSettings); } catch {}
   }
-  const report={at:new Date().toISOString(),ok:steps.length === 11 && steps.every(s=>s.ok),steps,limitations:['No display topology changes or Office activation performed.','PDF transport/navigation checked; embedded PDF rendering requires visual confirmation.']};
+  const report={at:new Date().toISOString(),ok:steps.length === 12 && steps.every(s=>s.ok),steps,limitations:['No display topology changes or Office activation performed.','PDF transport/navigation checked; embedded PDF rendering requires visual confirmation.']};
   fs.writeFileSync(path.join(mediaDir,'selftest-report.json'),JSON.stringify(report,null,2));
   return report;
 }

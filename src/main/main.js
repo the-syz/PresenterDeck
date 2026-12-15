@@ -878,6 +878,7 @@ async function stopShow(reason) {
 /* ---------------- ipc ---------------- */
 
 function registerIpc() {
+  require('./editor').registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir: RENDERER });
   ipcMain.handle('pd:getState', async () => {
     ensureScreensCache();
     computeLayout();

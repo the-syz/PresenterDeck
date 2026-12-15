@@ -122,6 +122,8 @@ my-talk/
 
 ## 开发与测试
 
+控制台新增「编辑 HTML 演示」：支持备注、页面文字、标准分步动效、页面显式开放的动画参数，以及展示页/演讲者视图双窗口草稿预演。保存自动备份，支持撤销和重做。使用方式与兼容边界见 [HTML 编辑器](docs/html-editor.md)。
+
 ```powershell
 npm ci
 npm test                         # 单元测试：deck 加载/HTTP 服务、deck-kit 契约、快捷键、布局

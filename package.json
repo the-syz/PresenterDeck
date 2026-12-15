@@ -87,5 +87,8 @@
     "windows",
     "pdf",
     "dual-screen"
-  ]
+  ],
+  "dependencies": {
+    "parse5": "7.3.0"
+  }
 }

@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('pd', {
   chooseDeck: () => invoke('pd:chooseDeck'),
   openPpt: (file) => invoke('pd:openPpt', file),
   openDeck: (folder) => invoke('pd:openDeck', folder),
+  editDeck: (folder) => invoke('pd:editDeck', folder),
   choosePdf: () => invoke('pd:choosePdf'),
   openPdf: (file) => invoke('pd:openPdf', file),
   exportPdf: (file) => invoke('pd:exportPdf', file),

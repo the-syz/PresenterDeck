@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>HTML 演示编辑器</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <strong id="title">HTML 演示编辑器</strong
+      ><span id="status" role="status">正在加载…</span
+      ><button id="undo">撤销</button><button id="redo">重做</button
+      ><button id="save" class="primary">保存 Ctrl+S</button>
+    </header>
+    <nav>
+      <button id="audience">展示页预演</button
+      ><button id="presenter">演讲者视图预演</button
+      ><button id="both">双窗口预演</button
+      ><span>预演使用未保存草稿，不切换显示模式</span>
+    </nav>
+    <main>
+      <aside id="pages" aria-label="页面列表"></aside>
+      <section class="workspace">
+        <div class="bar">
+          <label><input id="select" type="checkbox" checked />选取元素</label
+          ><button id="prev">上一步</button><button id="next">下一步</button
+          ><button id="replay">重播本页</button><span id="step"></span>
+        </div>
+        <div id="stage">
+          <iframe
+            id="canvas"
+            title="编辑画布"
+            sandbox="allow-scripts allow-same-origin"
+          ></iframe>
+        </div>
+        <p class="hint">
+          点击页面文字或元素，在右侧修改。关闭“选取元素”可测试页面交互。标准分步在编辑状态全部显示。
+        </p>
+      </section>
+      <aside class="properties">
+        <h3>演讲备注</h3>
+        <textarea id="notes" rows="7" placeholder="本页演讲备注"></textarea
+        ><button id="applyNotes">应用备注</button>
+        <h3 id="element">选择页面元素</h3>
+        <div id="fields" hidden>
+          <label>文字片段<select id="textIndex"></select></label
+          ><textarea id="text" rows="4"></textarea
+          ><button id="applyText">应用文字</button>
+          <h3>标准动效</h3>
+          <p class="hint">
+            设置后接管所选元素的入场动画；自定义复杂动效建议保持原状。含
+            data-keep 的元素只开放文字和显式参数。
+          </p>
+          <label
+            >出现步骤（0 为进入本页）<input
+              id="motionStep"
+              type="number"
+              min="0"
+              max="100"
+              value="1"
+          /></label>
+          <label
+            >效果<select id="effect">
+              <option value="none">保留原动效 / 无标准效果</option>
+              <option value="fade">淡入</option>
+              <option value="left">从左滑入</option>
+              <option value="up">从下滑入</option>
+              <option value="zoom">缩放进入</option>
+            </select></label
+          >
+          <div class="timing">
+            <label
+              >时长（秒）<input
+                id="duration"
+                type="number"
+                min="0"
+                max="60"
+                step=".1"
+                value=".4" /></label
+            ><label
+              >延迟（秒）<input
+                id="delay"
+                type="number"
+                min="0"
+                max="60"
+                step=".1"
+                value="0"
+            /></label>
+          </div>
+          <button id="applyMotion">应用动效</button>
+          <h3>页面开放的参数</h3>
+          <div id="parameters"></div>
+        </div>
+      </aside>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

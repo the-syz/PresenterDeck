@@ -1,0 +1,32 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+const call = (m, ...a) => ipcRenderer.invoke('pd:editor', m, ...a),
+  on = (ch, cb) => ipcRenderer.on(ch, (_e, data) => cb(data));
+contextBridge.exposeInMainWorld('pd', {
+  getState: () => call('getState'),
+  onState: (cb) => on('pd:state', cb),
+  onSlide: (cb) => on('pd:slide', cb),
+  onFrame: (cb) => on('pd:frame', cb),
+  onOverlay: (cb) => on('pd:overlay', cb),
+  onClick: (cb) => on('pd:click', cb),
+  onDrag: (cb) => on('pd:drag', cb),
+  onInk: (cb) => on('pd:ink', cb),
+  onDeckThumbs: (cb) => on('pd:deckThumbs', cb),
+  audienceReady: () => call('ready'),
+  presenterReady: () => call('ready'),
+  next: () => call('next'),
+  prev: () => call('prev'),
+  htmlNext: () => call('next'),
+  htmlPrev: () => call('prev'),
+  htmlGoto: (n) => call('goto', n),
+  stop: () => call('stop'),
+  focusAudience: () => call('focus'),
+  deckThumbs: () => call('deckThumbs'),
+  pageClick: (p) => call('click', p),
+  pageDrag: (p) => call('drag', p),
+  overlay: () => Promise.resolve(false),
+  ink: () => {},
+  swapScreens: () => Promise.resolve(false),
+  thumb: () => Promise.resolve(null),
+  pptGoto: () => Promise.resolve(false),
+});
