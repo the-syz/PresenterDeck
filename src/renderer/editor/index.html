@@ -18,6 +18,10 @@
       ><button id="both">双窗口预演</button
       ><span>预演使用未保存草稿，不切换显示模式</span>
     </nav>
+    <div id="liveNotice" class="live-notice" role="status" hidden>
+      <span id="liveNoticeText"></span
+      ><button id="liveReload" hidden>载入磁盘新版</button>
+    </div>
     <main>
       <aside id="pages" aria-label="页面列表"></aside>
       <section class="workspace">
@@ -38,6 +42,47 @@
         </p>
       </section>
       <aside class="properties">
+        <h3>页面切换效果</h3>
+        <p class="hint">
+          AI 也可以直接改：演示根目录 <code>deck.json</code> 的
+          <code>transition</code>（全局默认）或 <code>slides[].transition</code>（单页覆盖）。可用：<code>none / fade / slide-left / slide-right / slide-up / slide-down / cover / zoom / flip / blur</code>，时长 0.1–3 秒，<code>easing</code> 可用 ease-out 等或 <code>cubic-bezier(...)</code>。
+        </p>
+        <label
+          >切换效果<select id="pageTransition">
+            <option value="none">无（硬切换）</option>
+            <option value="fade">淡入淡出 · fade</option>
+            <option value="slide-left">推入 · 新页从右进 slide-left</option>
+            <option value="slide-right">推入 · 新页从左进 slide-right</option>
+            <option value="slide-up">推入 · 新页从下进 slide-up</option>
+            <option value="slide-down">推入 · 新页从上进 slide-down</option>
+            <option value="cover">覆盖滑入 · cover</option>
+            <option value="zoom">缩放淡入 · zoom</option>
+            <option value="flip">3D 翻转 · flip</option>
+            <option value="blur">模糊溶解 · blur</option>
+          </select></label
+        >
+        <div class="timing">
+          <label
+            >时长（秒）<input
+              id="pageDuration"
+              type="number"
+              min="0"
+              max="3"
+              step="0.05"
+              value="0.5" /></label
+          ><label
+            >节奏<select id="pageEasing">
+              <option value="cubic-bezier(.4,0,.2,1)">平滑</option>
+              <option value="cubic-bezier(.16,1,.3,1)">柔和收尾</option>
+              <option value="cubic-bezier(.34,1.4,.64,1)">轻快回弹</option>
+              <option value="linear">匀速</option>
+            </select></label
+          >
+        </div>
+        <button id="applyTransition">应用页面切换</button>
+        <p class="hint">
+          作用于进入本页的切换（后退时反向播放）；点“展示页预演”翻页即可看效果。页内分步仍用元素动效。
+        </p>
         <h3>演讲备注</h3>
         <textarea id="notes" rows="7" placeholder="本页演讲备注"></textarea
         ><button id="applyNotes">应用备注</button>

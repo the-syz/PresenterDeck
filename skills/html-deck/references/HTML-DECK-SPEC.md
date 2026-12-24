@@ -126,13 +126,44 @@ kit API：
 
 ## 5. 交互、动画与快捷键
 
-- 普通页点击空白或使用播放器的前进键会前进；`interactive:true` 页的交互与翻页分开，翻页可用播放器控制。
-- 页面内部按钮、tab、弹窗、图表、SVG、Canvas、CSS 或 Web Animations 动画都允许，不规定布局或动效技术。纯自动动画页不必设置 `interactive:true`，有用户操作才需要。
+- 普通页点击空白或使用播放器的前进键会前进。`interactive:true` 仅表示这一页**含有控件/局部交互**，不会把整页都变成交互区：点空白（包括装饰性背景 canvas/雪花动画）仍然前进；只有命中的控件/链接/带 `cursor:pointer|grab|move` 的拖拽面/标注 `data-pd-interactive` 的区域、滑块、输入框或带 controls 的视频才会拦下点击，交互页可用播放器「下一页」或键盘继续。
+- 页面内部按钮、tab、弹窗、图表、SVG、Canvas、CSS 或 Web Animations 动画都允许，不规定布局或动效技术。纯自动动画页不必设置 `interactive:true`，有用户操作才需要。装饰性 canvas/svg（下雪、粒子、背景图）保持默认 `cursor`，不要写 `data-pd-interactive` 或 pointer/grab 光标，否则会被当成可交互控件而不再点击翻页；真正可拖拽/点击的画布或 3D 模型请设 `cursor:grab`/`pointer` 或 `data-pd-interactive`，并给用户留页内按钮或提示用键盘/下一页继续。
 - 导航走 `Deck.next/prev/go`，或者等价的 parent postMessage（`pd:next`、`pd:prev`、`pd:nav` + `index`）。不要把顶层窗口导航走，也不要用页面自己的分页逻辑代替清单。
 - 演讲者预览的控件操作会转发给观众页。range 会被设置 value 并派发 input/change；普通拖拽会派发合成指针事件。不要因 `isTrusted:false` 丢弃这些事件；调用指针捕获前应检查或处理失败。
 - 页面不注册与播放器冲突的全局按键：Esc、方向键、空格、Enter、PageUp/Down、Backspace、N/P、E/L/B/W/C、F5 等。弹窗用关闭按钮；文本输入型复杂交互须在实际播放器中检查快捷键行为。
 - 不依赖单页仅运行一个实例：演讲者当前页/下一页预览也会执行脚本。避免加载即发声、抢焦点、写共享状态或触发真实操作；随机动画若要求两侧一致应使用固定种子。基于实际操作的同步不代表任意动画时间线逐帧锁定。
 - 复杂动画参考 `examples/motion-lab`。循环、转场、逐步推导均可；回退、重播或重新加载应可复现，注意清理重复计时器和旧动画。
+
+## 5.1 页面切换效果（AI 与编辑器都可写）
+
+转场可选、纯 CSS/WAAPI 实现，不依赖外部库。写在 `deck.json` 顶层 `transition` 对所有页生效；某一页要不同效果，就在该页条目里写 `transition` 覆盖（不与顶层深合并）。不写或 `type:"none"` 时保持硬切。**只做整页切换的视觉转场；页内分步仍使用 `data-step`。**
+
+```json
+{
+  "transition": { "type": "fade", "duration": 0.6, "easing": "ease-out" },
+  "slides": [
+    { "src": "slides/01.html", "title": "封面", "transition": { "type": "slide-left", "duration": 0.8, "easing": "cubic-bezier(.2,.8,.2,1)" } },
+    { "src": "slides/02.html", "title": "数据", "transition": { "type": "zoom", "duration": 0.5, "easing": "ease-out" } }
+  ]
+}
+```
+
+| 字段 | 取值 | 说明 |
+| --- | --- | --- |
+| `type` | `none`（默认）`fade` `slide-left` `slide-right` `slide-up` `slide-down` `cover` `zoom` `flip` `blur` | 硬切 / 淡入淡出 / 向左·右·上·下推出 / 覆盖滑入 / 缩放 / 翻转 / 模糊溶解 |
+| `duration` | 0.1–3 秒，默认 0.5；`0.25`、`"0.5s"`、`"500ms"` 均可 | 超出范围不合法，编辑器会夹紧 |
+| `easing` | `ease` `ease-out` `ease-in` `ease-in-out` `linear` 或 `cubic-bezier(x1,y1,x2,y2)`（x 在 0–1，y 可超调） | 也可写 `"ease-out-cubic"` 内置曲线 |
+
+- `slide-left`：新页从右侧推入、旧页向左推出；`slide-right/up/down` 同理。`reverse:true` 可反转方向（适合 Forward/Back 不同观感）。
+- AI 改转场：直接改 `deck.json` 的 `transition` 或 `slides[n-1].transition` 即可，运行中的编辑器预览与放映会热更新并在下一次翻页生效，不影响正在显示的动画。不要为了转场在页面 HTML 里自己监听翻页做遮罩动画。
+- 校验：`node tools/check-deck.js "文件夹"` 会检查转场字段并给出 `transitionTypes`；编辑器“页面”面板底部「页面切换效果」可下拉选类型、拖动时长、填写缓动，保存同样写入清单。
+
+## 5.2 编辑与放映时热更新
+
+- **编辑预览**：打开编辑器后会监听整个演示文件夹（`deck.json`、页面 HTML、CSS/JS、图片）。AI/外部编辑器保存后，预览自动刷新当前页；若清单结构、标题、备注、转场变了，编辑器同步载入；若改的是正在看的页面，保留当前页/分步。
+- **正在放映**：通过 PresenterDeck 播放的演示同样监听源文件夹。外部修改 `deck.json` 或 HTML/JS/CSS 后约一秒内，观众屏与演讲者当前页会原地重载（保留当前页与页内分步），备注、下一页预览、缩略图同步更新；标题变化时演讲者顶栏与编辑器标题随之更新。**请在原文件夹上直接让 AI/工具修改**，不要改导出的副本。
+- **冲突保护**：编辑器里有未保存的草稿时热更新会暂停，并出现「载入磁盘新版」按钮；点它才丢弃草稿载入新版。想保留自己的修改就先保存一次（保存会覆盖磁盘新版，需自己先合并）。
+- 热更新只重载当前查看的页面及共享资源；已导出的 PDF/截图不会变，浏览器独立打开的副本也不会自动刷新（必须由 PresenterDeck 播放）。
 
 ## 6. 可选编辑器约定
 

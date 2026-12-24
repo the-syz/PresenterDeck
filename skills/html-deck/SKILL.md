@@ -78,6 +78,11 @@ description: 制作或修改可由 PresenterDeck 播放和编辑的 HTML 演示�
 - 后续需要在内置编辑器中调整的标准动效，可用 `data-pd-effect="fade|left|up|zoom"`、`data-pd-duration="0.4"`、`data-pd-delay="0"`，配合 `data-step`；其中 effect 从列出的效果中选一个，不要把竖线分隔列表原样作为属性值。详见格式规范，不用于取代已有复杂动画。
 - 复杂动画允许将可调数值做成 CSS 自定义属性，并用 `data-pd-edit-vars="--speed,--distance"` 声明；不要为兼容编辑器放弃用户要求的表现形式。
 
+## 页面切换（转场）与交互注意
+
+- 需要换页效果时，优先写清单 `deck.json` 的 `transition`（全局）或某页的 `transition`：`{ "type": "fade|slide-left|slide-right|slide-up|slide-down|cover|zoom|flip|blur|none", "duration": 0.5, "easing": "ease-out" }`；不要自己监听翻页做遮罩动画。AI/人改了 `deck.json` 或页面文件，PresenterDeck 的编辑预览和正在播放的页面都会自动热更新（保留当前页与分步；编辑器有未保存草稿时会停下并提示「载入磁盘新版」）。
+- `interactive:true` 只是“本页有交互组件”，点背景空白仍应翻页。背景雪花/粒子等装饰性 canvas 不要设 `cursor:grab/pointer`、`data-pd-interactive` 或拖拽事件；真正需要点/拖的 3D 画布、图表才用这些标记，并保证有一处不占满页面的“下一页”控件或说明可点击空白处继续翻页。
+
 ## 验证与交付
 
 1. 检查 `deck.json` 可解析、页数/路径/画布/备注对应正确，所有依赖资源在交付文件夹内。若项目工具可用，运行 `npm run check:deck -- "演示文件夹"` 或 `PresenterDeck.exe --check-deck "演示文件夹"`。这些命令不能代替渲染检查；没有动画或备注不是播放错误。

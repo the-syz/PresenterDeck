@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { EditorModel } = require('./editor-model');
 const { DeckServer } = require('./deck');
+const { DeckWatcher } = require('./deck-watcher');
 const { actionForKey } = require('../shared/commands');
 function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
   const owners = new Map();
@@ -14,7 +15,9 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
       revision = 0,
       ended = false,
       closing = false,
-      pending = false;
+      pending = false,
+      lastNotice = null,
+      watcher = null;
     const server = new DeckServer({ rendererDir });
     const base = await server.start(model.deck);
     const original = server._handle.bind(server);
@@ -52,8 +55,10 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
           ? model.annotated(n + 1)
           : model.sources.get(model.file(n + 1));
         // Existing kits remain untouched. Add the shared kit only for pages without one.
-        if (!/deck-kit\.js/.test(source))
+        if (!/deck-kit\.js/.test(source)) {
+          if (!/hit-rules\.js/.test(source)) source += '\n<script src="/__pdeck/shared/hit-rules.js"></script>';
           source += '\n<script src="/__pdeck/shared/deck-kit.js"></script>';
+        }
         source += '\n<script src="/__pdeck/shared/editor-motion.js"></script>';
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
@@ -79,13 +84,16 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
           step,
           total: deck.slides.length,
           ended,
+          notice: lastNotice,
         },
       };
     }
-    const slideUrl = (n) =>
-      n <= model.deck.slides.length
-        ? server.slideUrl(n) + '?pd-preview=' + revision
-        : null;
+    const slideUrl = (n) => {
+      if (n > model.deck.slides.length) return null;
+      const u = server.slideUrl(n);
+      if (!u) return null;
+      return u + (u.includes('?') ? '&' : '?') + 'pd-preview=' + revision;
+    };
     function broadcast() {
       const st = state(),
         slides = st.session.deck.slides;
@@ -100,6 +108,7 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
         width: model.deck.width,
         height: model.deck.height,
         ended,
+        transition: slides[index - 1] ? slides[index - 1].transition : null,
       };
       for (const w of previews.values())
         if (!w.isDestroyed()) {
@@ -152,9 +161,14 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
       }
       if (method === 'save') {
         const backup = model.save();
+        if (watcher) watcher.sync();
+        pending = false;
         revision++;
         broadcast();
         return { ...model.state(args[0]), base, backup };
+      }
+      if (method === 'reloadDisk') {
+        return { ...reloadFromDisk('manual'), base };
       }
       if (method === 'preview') {
         const kind = args[0];
@@ -276,12 +290,74 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
     });
     win.on('closed', () => {
       owners.delete(editorId);
+      try { if (watcher) watcher.stop(); } catch (e) { }
       for (const w of [...previews.values()]) w.destroy();
       server.stop();
     });
     win.webContents.on('will-navigate', (event) => event.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     await win.loadURL(base + '/__editor/ui/index.html');
+    function notifyEditor(notice) {
+      lastNotice = notice;
+      if (win && !win.isDestroyed()) win.webContents.send('pd:editor-notice', notice);
+    }
+    function sendEditorState() {
+      if (win && !win.isDestroyed()) win.webContents.send('pd:editor-state', { ...state(), base });
+    }
+    function reloadFromDisk(reason) {
+      model.reloadFromDisk();
+      server.deck = model.deck;
+      const total = model.deck.slides.length || 1;
+      if (index > total) index = total;
+      if (index < 1) index = 1;
+      const st = model.state(index);
+      const maxStep = Number(st.slides[index - 1] && st.slides[index - 1].steps) || 0;
+      if (step > maxStep) step = maxStep;
+      ended = false;
+      pending = false;
+      revision++;
+      if (reason === 'manual') notifyEditor({ type: 'reloaded', message: '已载入磁盘上的最新版本（草稿修改已丢弃）· ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }), at: Date.now() });
+      broadcast();
+      sendEditorState();
+      return st;
+    }
+    function onExternalChange() {
+      if (closing || !win || win.isDestroyed()) return;
+      if (model.dirty() || pending) {
+        const changed = model.changedOnDisk();
+        if (!changed.length) {
+          // only assets (css/js/images/fonts) changed: refresh previews, keep the draft
+          revision++;
+          broadcast();
+          notifyEditor({ type: 'assets', message: '外部资源已更新，预览已刷新（草稿未受影响）· ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }), at: Date.now() });
+        } else {
+          notifyEditor({ type: 'conflict', message: '检测到磁盘上有新版本，但当前有未保存修改；自动更新已暂停。请先保存后重新打开编辑器，或点“载入磁盘新版”放弃草稿。· ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }), files: changed, at: Date.now() });
+        }
+        if (watcher) watcher.sync();
+        lastNotice && sendEditorState();
+        return;
+      }
+      try {
+        model.reloadFromDisk();
+        server.deck = model.deck;
+        const total = model.deck.slides.length || 1;
+        if (index > total) index = total;
+        const st = model.state(index);
+        const maxStep = Number(st.slides[index - 1] && st.slides[index - 1].steps) || 0;
+        if (step > maxStep) step = maxStep;
+        ended = false;
+        revision++;
+        broadcast();
+        notifyEditor({ type: 'reloaded', message: '已自动载入外部修改 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }), files: model.changedOnDisk(), at: Date.now() });
+        sendEditorState();
+      } catch (e) {
+        if (watcher) watcher.sync();
+        notifyEditor({ type: 'error', message: '外部修改暂时无法载入（可能还在写入中）：' + e.message, at: Date.now() });
+        sendEditorState();
+      }
+    }
+    watcher = new DeckWatcher(model.folder, { onChange: onExternalChange });
+    watcher.start();
     return true;
   });
   ipcMain.handle('pd:editor', async (e, method, ...args) => {

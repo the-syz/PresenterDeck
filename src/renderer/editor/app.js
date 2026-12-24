@@ -7,7 +7,8 @@ let state,
   step = 0,
   version = 0,
   pendingNotes = false,
-  busy = false;
+  busy = false,
+  noticeTimer = null;
 function status(text) {
   $('status').textContent = text;
 }
@@ -37,6 +38,7 @@ function postStep() {
       type: 'pd:step',
       step: $('select').checked ? Math.max(100, total) : step,
       total,
+      interactive: !!(state.slides[index - 1] && state.slides[index - 1].interactive),
     },
     location.origin
   );
@@ -80,8 +82,26 @@ function render(reloadPage = true) {
   });
   $('notes').value = state.slides[index - 1].notes || '';
   pendingNotes = false;
+  const tr = state.slides[index - 1].transition || { type: 'none', duration: 0.5, easing: 'cubic-bezier(.4,0,.2,1)' };
+  $('pageTransition').value = tr.type || 'none';
+  $('pageDuration').value = tr.duration ?? 0.5;
+  $('pageEasing').value = tr.easing || 'cubic-bezier(.4,0,.2,1)';
+  if ($('pageEasing').selectedIndex < 0) $('pageEasing').value = 'cubic-bezier(.4,0,.2,1)';
+  showNotice(state.notice || null);
   status(state.dirty ? '有未保存修改' : '所有修改已保存');
   if (reloadPage) reload();
+}
+function showNotice(n) {
+  clearTimeout(noticeTimer);
+  const box = $('liveNotice');
+  if (!n || !n.message) { box.hidden = true; return; }
+  box.hidden = false;
+  box.className = 'live-notice ' + (n.type || '');
+  $('liveNoticeText').textContent = n.message;
+  $('liveReload').hidden = n.type !== 'conflict';
+  if (n.type === 'reloaded' || n.type === 'assets') {
+    noticeTimer = setTimeout(() => { box.hidden = true; }, 6000);
+  }
 }
 async function flushNotes() {
   if (!pendingNotes) return;
@@ -181,6 +201,25 @@ $('applyNotes').onclick = () =>
     await flushNotes();
     render(false);
   });
+$('applyTransition').onclick = () =>
+  run(async () => {
+    await flushNotes();
+    state = await editor.call('edit', index, {
+      kind: 'transition',
+      type: $('pageTransition').value,
+      duration: Number($('pageDuration').value),
+      easing: $('pageEasing').value,
+    });
+    render(false);
+    status('页面切换已应用（未保存）；点“展示页预演”翻页查看效果');
+  });
+$('liveReload').onclick = () =>
+  run(async () => {
+    if (!confirm('将放弃当前未保存的修改，载入磁盘上的新版。继续？')) return;
+    state = await editor.call('reloadDisk', index);
+    render(true);
+    status('已载入磁盘新版');
+  });
 $('applyText').onclick = () =>
   run(() =>
     change({
@@ -263,6 +302,18 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('resize', fit);
+if (window.editor.onState) {
+  window.editor.onState((st) => {
+    if (!st) return;
+    const base = state && state.base;
+    state = st;
+    if (!state.base) state.base = base;
+    if (state.index) index = state.index;
+    step = Number(state.slides[index - 1].steps) ? Math.max(1, step || 1) : 0;
+    render(true);
+  });
+  window.editor.onNotice((n) => showNotice(n));
+}
 run(async () => {
   state = await editor.call('load', index);
   render();

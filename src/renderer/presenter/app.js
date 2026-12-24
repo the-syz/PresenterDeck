@@ -50,7 +50,7 @@ function applyNotesFont() {
     if (layer) layer.hidden = !interactOn;
     const hint = document.querySelector('.padbar-hint');
     if (hint) hint.textContent = interactOn
-      ? '交互模式：预览里可直接点按钮/标签页，翻页用下方「下一页」或键盘'
+      ? '交互模式：预览里可直接点按钮/标签页/画布，点空白处翻页'
       : '点一次开启，再点一次关闭；开“交互”后预览里可以直接点按钮';
     const b = document.querySelector('#padbar button[data-act=interact]');
     if (b) b.classList.toggle('on', interactOn);
@@ -58,22 +58,23 @@ function applyNotesFont() {
   }
 
 
-function repostStep(frame, step) {
+function repostStep(frame, step, interactive) {
   try {
     const s = session && session.session;
     const total = (slideMsg && slideMsg.slide && slideMsg.slide.steps) || (s && s.steps) || 0;
-    if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: 'pd:step', step: step || 0, total: total }, '*');
+    if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: 'pd:step', step: step || 0, total: total, interactive: !!interactive }, '*');
   } catch (e) { }
 }
 
 $('#curFrame').addEventListener('load', () => {
   const s = session && session.session;
-  repostStep($('#curFrame'), s && s.kind === 'html' ? (s.step || 0) : 0);
+  const cur = slideMsg && slideMsg.slide;
+  repostStep($('#curFrame'), s && s.kind === 'html' ? (s.step || 0) : 0, cur && cur.interactive);
 });
 $('#nextFrame').addEventListener('load', () => {
   const s = session && session.session;
   const n = s && s.deck && s.deck.slides ? s.deck.slides[(s.index || 1)] : null;
-  repostStep($('#nextFrame'), n && n.steps ? 1 : 0);
+  repostStep($('#nextFrame'), n && n.steps ? 1 : 0, n && n.interactive);
 });
 
 let mirrorOnly = false;
@@ -147,7 +148,7 @@ function render() {
         curFrame.src = slideMsg.url;
       } else {
         try {
-          curFrame.contentWindow.postMessage({ type: 'pd:step', step: (s && s.step) || 0, total: (slideMsg && slideMsg.steps) || 0 }, '*');
+          curFrame.contentWindow.postMessage({ type: 'pd:step', step: (s && s.step) || 0, total: (slideMsg && slideMsg.steps) || 0, interactive: !!(cur && cur.interactive) }, '*');
         } catch (e) { }
       }
       $('#stageBadge').hidden = true;
@@ -414,7 +415,16 @@ function bind() {
         return;
       }
       forwardClick(x, y);
-      if (!mirrorOnly) applyLocalClick(x, y);
+      // Blank / decorative areas advance one step (the page's own controls were handled above
+      // by forwarding the click; they never reach this branch).
+      const hit = frameEl(x, y);
+      const rules = window.PDHitRules;
+      const onControl = !!(hit && hit.el && rules && rules.isInteractiveTarget(hit.doc, hit.win, hit.el, slideInteractive()));
+      if (onControl) {
+        if (!mirrorOnly) applyLocalClick(x, y);
+      } else {
+        pd.htmlNext();
+      }
     };
     uiLayer.addEventListener('pointerup', endSess);
     uiLayer.addEventListener('pointercancel', endSess);
@@ -432,6 +442,7 @@ function bind() {
   }
   function isControl(el) {
     if (!el || !el.closest) return false;
+    if (window.PDHitRules) return window.PDHitRules.isInteractiveTarget(document, window, el, slideInteractive());
     return !!el.closest('a,button,input,select,textarea,label,summary,[data-action],[data-pd-click],[role="button"]');
   }
 
@@ -449,7 +460,7 @@ function bind() {
     curWrap.addEventListener('click', (e) => {
       if (!session || !session.session) return;
       if (padMode !== 'none') return;
-      if (interactOn) return;              // 交互模式：只在「交互」里点组件，点空白不翻页
+      if (interactOn) return;              // 交互模式由 uiLayer 接管（控件操作 / 空白翻页）
       // 用 iframe 的 rect 归一化：wrap 里有 letterbox，用 wrap 会让坐标整体偏移
       const fr = $('#curFrame');
       const r = (fr && !fr.hidden ? fr : curWrap).getBoundingClientRect();

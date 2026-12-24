@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parse } = require('parse5');
 const { loadDeck } = require('./deck');
+const { normalize: normalizeTransition, validate: validateTransition } = require('../renderer/shared/transitions');
 const escape = (s) =>
   String(s)
     .replace(/&/g, '&amp;')
@@ -132,6 +133,8 @@ class EditorModel {
         ...s,
         ...this.manifest.slides[i],
         notes: this.manifest.slides[i].notes ?? s.notes,
+        // raw manifest values (e.g. transition: "fade") must not overwrite the normalized objects
+        transition: normalizeTransition(this.manifest.slides[i].transition, s.transition || this.deck.transition),
       })),
       index,
       nodes,
@@ -152,7 +155,17 @@ class EditorModel {
     try {
       if (change.kind === 'notes')
         this.manifest.slides[index - 1].notes = String(change.value);
-      else {
+      else if (change.kind === 'transition') {
+        if (index < 1 || index > this.deck.slides.length) throw Error('页码无效');
+        const raw = { type: change.type, duration: change.duration };
+        if (change.easing !== undefined) raw.easing = change.easing;
+        const errs = validateTransition(raw, '页面切换');
+        if (errs.length) throw Error(errs[0]);
+        if (!this.deck.slides[index - 1].transition) throw Error('该演示不支持页面切换');
+        const baseT = this.deck.slides[index - 1].transition;
+        const t = normalizeTransition(raw, baseT);
+        this.manifest.slides[index - 1].transition = { type: t.type, duration: t.duration, easing: t.easing };
+      } else {
         const file = this.file(index);
         let source = this.sources.get(file);
         let node = elements(source).find((n) => n.id === String(change.id));
@@ -245,6 +258,29 @@ class EditorModel {
       this.restore(from.pop());
     }
     return this.state(index);
+  }
+  /** Throw away the draft and take whatever is on disk now (used after external edits). */
+  reloadFromDisk() {
+    const fresh = new EditorModel(this.folder);
+    this.deck = fresh.deck;
+    this.folder = fresh.folder;
+    this.manifestFile = fresh.manifestFile;
+    this.original = fresh.original;
+    this.manifest = fresh.manifest;
+    this.sources = fresh.sources;
+    this.undoStack = fresh.undoStack;
+    this.redoStack = fresh.redoStack;
+    return this;
+  }
+  /** Files we track whose content on disk differs from the baseline this model loaded. */
+  changedOnDisk() {
+    const out = [];
+    for (const f of this.original.keys()) {
+      let cur = null;
+      try { cur = fs.readFileSync(f, 'utf8'); } catch (e) { cur = null; }
+      if (cur === null || cur !== this.original.get(f)) out.push(path.relative(this.folder, f));
+    }
+    return out;
   }
   annotated(index) {
     let s = this.sources.get(this.file(index));

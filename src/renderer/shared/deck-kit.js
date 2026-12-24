@@ -48,10 +48,16 @@
  */
 (function () {
   'use strict';
+  // hit-rules.js is injected right before us by the player; pages that include only deck-kit.js
+  // (older decks) pull it in synchronously while the document is still parsing.
+  if (window.parent !== window && !window.PDHitRules && document.readyState === 'loading') {
+    document.write('<script src="/__pdeck/shared/hit-rules.js"><\/script>');
+  }
   const meta = document.querySelector('meta[name="deck-steps"]');
   const api = {
     steps: meta ? parseInt(meta.getAttribute('content'), 10) || 0 : 0,
     step: 0,
+    interactive: false,
     isEmbedded: window.parent !== window,
     listeners: [],
   };
@@ -76,17 +82,22 @@
   api.prev = () => window.parent.postMessage({ type: 'pd:prev' }, '*');
   api.go = (index) => window.parent.postMessage({ type: 'pd:nav', index }, '*');
 
-  // clicking the slide itself advances one step, like a clicker (unless the page opted out)
+  // Clicking empty space (or plain text / decoration) advances one step, like a clicker.
+  // Clicks on real controls / interactive surfaces belong to the page (see shared/hit-rules.js).
   if (api.isEmbedded) {
     document.addEventListener('click', (e) => {
-      // synthetic clicks (forwarded from the presenter, or mirrored by it) must not advance:
-      // 翻页只由演讲者端决定，避免交互模式下点空白也翻页
-      if (e.isTrusted === false) return;
-      const t = e.target;
-      if (t && t.closest && t.closest('a,button,input,select,textarea,label,[data-action],[data-pd-no-advance]')) return;
-      const root = document.documentElement;
-      if (root && root.dataset && root.dataset.pdInteractive === 'true') return;
-      if (window.getSelection && String(window.getSelection())) return;
+      const rules = window.PDHitRules;
+      if (rules) {
+        if (!rules.clickShouldAdvance(document, window, e, api.interactive)) return;
+      } else {
+        // minimal fallback if hit-rules.js could not be loaded
+        if (e.isTrusted === false) return;
+        const t = e.target;
+        if (t && t.closest && t.closest('a,button,input,select,textarea,label,summary,[contenteditable="true"],[data-action],[data-pd-click],[data-pd-no-advance],[data-pd-interactive]')) return;
+        const root = document.documentElement;
+        if (root && root.dataset && root.dataset.pdInteractive === 'true') return;
+        if (window.getSelection && String(window.getSelection())) return;
+      }
       window.parent.postMessage({ type: 'pd:next' }, '*');
     }, false);
   }
@@ -102,6 +113,7 @@
     if (d.type === 'pd:click' || d.type === 'pd:drag') { window.PDInteraction.apply(document, window, d); return; }
     if (d.type === 'pd:step') {
       if (typeof d.total === 'number' && d.total > 0) api.steps = d.total;
+      api.interactive = !!d.interactive;
       apply(d.step || 0);
     }
   });

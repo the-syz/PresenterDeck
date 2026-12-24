@@ -109,6 +109,12 @@ my-talk/
 - 生成后把演示文件夹拖进 PresenterDeck 就能播放，也可以运行 `node tools/check-deck.js <演示文件夹>` 先跑一遍自检。
 - 规范与 3 套示例见 [`examples/`](examples/)：`minimal-3p`（最小结构）、`motion-lab`（复杂动效）、`product-launch`（完整发布会）。
 
+## 页面切换效果与热更新
+
+- **转场**：HTML 演示可在 `deck.json` 写 `transition`（全局）或每页 `transition`，支持 `fade`、`slide-left/right/up/down`、`cover`、`zoom`、`flip`、`blur`，可设 `duration`（0.1–3 秒）与 `easing`（含 `cubic-bezier(...)`）。编辑器的页面面板可以直接选，AI 也可以直接改清单；`npm run check:deck -- 文件夹` 可校验。
+- **热更新**：编辑预览和正在放映的 HTML 演示都会监听演示文件夹。后台 AI/编辑器保存后约 1 秒内自动刷新当前页并保留页码/分步，备注、下一页预览和缩略图同步更新；编辑器有未保存草稿时暂停并提示「载入磁盘新版」。
+- **点击翻页**：单屏/双屏下点页面空白都能前进；`interactive:true` 不再把整页当交互区，装饰性雪花/粒子画布（默认光标）仍点击翻页，只有控件、指针/抓取光标的可交互画布等才拦下点击。详见 [HTML 演示格式规范](skills/html-deck/references/HTML-DECK-SPEC.md)。
+
 ## 键盘快捷键
 
 | 键 | 作用 |

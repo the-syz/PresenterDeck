@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const { listenLocal } = require('./local-server');
+const { normalize: normalizeTransition } = require('../renderer/shared/transitions');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -73,6 +74,8 @@ function loadDeck(folder) {
       throw new Error('deck.json 不是合法 JSON：' + e.message);
     }
     const size = Array.isArray(json.size) ? json.size : (json.size && [json.size.width, json.size.height]) || [1280, 720];
+    // Page transitions: deck-level default, overridable per slide. Stored normalized on every slide.
+    const deckTransition = normalizeTransition(json.transition);
     const slides = (json.slides || []).map((s, i) => {
       if (!s || (!s.src && !s.file && !s.href)) throw new Error('deck.json 第 ' + (i + 1) + ' 页缺少 src');
       const rel = String(s.src || s.file || s.href).replace(/^\/+/, '');
@@ -91,6 +94,7 @@ function loadDeck(folder) {
         steps: Number.isFinite(s.steps) ? s.steps : (metaSteps ? parseInt(metaSteps, 10) : 0),
         interactive: !!s.interactive,
         fullscreen: !!s.fullscreen,
+        transition: normalizeTransition(s.transition, deckTransition),
       };
     });
     if (!slides.length) throw new Error('deck.json 里没有任何幻灯片');
@@ -101,6 +105,7 @@ function loadDeck(folder) {
       width: size[0] || 1280,
       height: size[1] || 720,
       theme: json.theme || {},
+      transition: deckTransition,
       slides,
     };
   }
@@ -176,6 +181,13 @@ class DeckServer {
     this.port = 0;
     this.root = null;
     this.deck = null;
+    this.version = 0;
+  }
+
+  /** Change this after the deck was reloaded from disk so slide URLs bust caches. */
+  bumpVersion() {
+    this.version = (this.version || 0) + 1;
+    return this.version;
   }
 
   start(deck) {
@@ -200,7 +212,8 @@ class DeckServer {
     const s = this.deck.slides[index - 1];
     if (!s) return null;
     if (this.deck.mode === 'pdf') return 'http://127.0.0.1:' + this.port + '/__pdeck/pdfpage?page=' + index;
-    return 'http://127.0.0.1:' + this.port + '/' + s.rel.split(path.sep).map(encodeURIComponent).join('/');
+    return 'http://127.0.0.1:' + this.port + '/' + s.rel.split(path.sep).map(encodeURIComponent).join('/')
+      + (this.version ? '?v=' + this.version : '');
   }
 
   _handle(req, res) {
@@ -252,10 +265,23 @@ class DeckServer {
     const target = st.isDirectory() ? path.join(file, 'index.html') : file;
     let data;
     try { data = fs.readFileSync(target); } catch { res.writeHead(404).end('not found'); return; }
-    if (/\.html?$/i.test(target) && /data-pd-effect\s*=/.test(data.toString('utf8'))) {
-      let source = data.toString('utf8');
-      if (!/deck-kit\.js/.test(source)) source += '\n<script src="/__pdeck/shared/deck-kit.js"></script>';
-      data = Buffer.from(source + '\n<script src="/__pdeck/shared/editor-motion.js"></script>');
+    if (/\.html?$/i.test(target) && this.deck && this.deck.mode === 'deck') {
+      // Only the top-level slide documents get the kit. Inject it into EVERY slide (not just
+      // pages that use data-pd-effect): the kit is what turns a trusted click on empty space
+      // into "next", and older decks never included it themselves.
+      const isSlide = this.deck.slides.some((s) => path.resolve(this.root, s.rel) === path.resolve(target));
+      if (isSlide) {
+        let source = data.toString('utf8');
+        // pages that already include the kit (statically or via document.write) are left alone
+        if (!/deck-kit\.js/.test(source)) {
+          if (!/hit-rules\.js/.test(source)) source += '\n<script src="/__pdeck/shared/hit-rules.js"></script>';
+          source += '\n<script src="/__pdeck/shared/deck-kit.js"></script>';
+        }
+        if (/data-pd-effect\s*=/.test(source) || /data-pd-effect\s*=/.test(data.toString('utf8'))) {
+          source += '\n<script src="/__pdeck/shared/editor-motion.js"></script>';
+        }
+        data = Buffer.from(source);
+      }
     }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(target).toLowerCase()] || 'application/octet-stream',

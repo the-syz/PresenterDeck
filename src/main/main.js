@@ -30,6 +30,7 @@ const fs = require('node:fs');
 const { Agent } = require('./agent');
 const settings = require('./settings');
 const { loadDeck, loadPdfDeck, DeckServer } = require('./deck');
+const { DeckWatcher } = require('./deck-watcher');
 const { computeLayout: computeLayoutPure, swappedSettings } = require('./layout');
 const { defaultMediaDir } = require('./paths');
 const { createDisplayService, requestDisplayBroker } = require('./display');
@@ -92,6 +93,11 @@ let hostInfo = null;
 let thumbWin = null;
 let thumbnailGeneration = 0;
 let html = null;
+let htmlWatcher = null;          // watches the playing deck's folder for live edits
+let htmlReloadTimer = null;
+let htmlReloadBusy = false;
+let htmlReloadPending = false;
+let lastHotReload = null;        // { ok, at, slides?, title?, error? } — surfaced in state/publicState
 let pptIssue = null; // { file, blocked, dialogTitle, message, at }
 let displaySwitched = false; // we changed the topology for this show; only then restore
 let preSwitchMode = null;    // 切换前是 clone / internal，结束放映时按它还原
@@ -297,6 +303,7 @@ function publicState() {
     displayBusy,
     displayBusyMsg,
     mirrorNotice,
+    hotReload: lastHotReload,
   };
 }
 
@@ -719,7 +726,73 @@ async function startDeck(folderOrDeck) {
   deckThumbs = [];
   const generation = thumbnailGeneration;
   setTimeout(() => { buildDeckThumbs(deck, generation).catch((e) => log('deck thumbs failed', String(e).slice(0, 160))); }, 1400);
+  // Live editing: an AI / external editor rewriting the deck folder updates the running show.
+  if (deck.folder && deck.mode === 'deck') {
+    try {
+      if (htmlWatcher) htmlWatcher.stop();
+      htmlWatcher = new DeckWatcher(deck.folder, { onChange: () => scheduleHtmlHotReload() });
+      htmlWatcher.start();
+    } catch (e) { log('deck watcher start failed', String(e && e.message || e).slice(0, 160)); }
+  }
   return currentSessionState();
+}
+
+function scheduleHtmlHotReload() {
+  clearTimeout(htmlReloadTimer);
+  htmlReloadTimer = setTimeout(() => { applyHtmlHotReload().catch((e) => log('hot reload crashed', String(e && e.message || e).slice(0, 200))); }, 160);
+}
+
+/** Re-read the deck folder from disk while a show is running, keeping the current page/step. */
+async function applyHtmlHotReload() {
+  if (!html || !html.deck || html.deck.mode !== 'deck') return;
+  if (htmlReloadBusy) { htmlReloadPending = true; return; }
+  htmlReloadBusy = true;
+  const folder = html.deck.folder;
+  try {
+    let fresh;
+    try { fresh = loadDeck(folder); }
+    catch (e) {
+      lastHotReload = { ok: false, at: Date.now(), error: String(e && e.message || e).slice(0, 240) };
+      log('hot reload skipped', lastHotReload.error);
+      return;
+    }
+    if (!html || html.deck.folder !== folder) return;
+    if (fresh.mode !== 'deck') throw new Error('演示格式已变化');
+    const prevRel = (html.deck.slides[html.index - 1] || {}).rel || null;
+    let newIndex = Math.min(html.index, fresh.slides.length || 1);
+    let newStep = 0;
+    if (prevRel) {
+      const pos = fresh.slides.findIndex((s) => s.rel === prevRel);
+      if (pos >= 0) newIndex = pos + 1;
+    }
+    const ns = fresh.slides[newIndex - 1];
+    newStep = ns && ns.steps ? Math.max(1, Math.min(ns.steps, html.step || 1)) : 0;
+    const oldRel = prevRel;
+    html.deck = fresh;
+    html.index = newIndex;
+    html.step = newStep;
+    html.ended = false;
+    if (deckServer) { deckServer.deck = fresh; try { deckServer.bumpVersion(); } catch (e) { } }
+    lastHotReload = { ok: true, at: Date.now(), slides: fresh.slides.length, title: fresh.title, index: newIndex, step: newStep, followed: !!(oldRel && fresh.slides[newIndex - 1] && fresh.slides[newIndex - 1].rel === oldRel) };
+    log('hot reload', 'slides=' + fresh.slides.length, 'index=' + newIndex, 'step=' + newStep);
+    sendSlideToAudience();
+    htmlStateBroadcast();
+    // thumbnails: rebuild from the new sources
+    deckThumbs = [];
+    thumbnailGeneration++;
+    const generation = thumbnailGeneration;
+    sendDeckThumbs(false);
+    setTimeout(() => {
+      if (html && html.deck === fresh) buildDeckThumbs(fresh, generation).catch((e) => log('deck thumbs failed', String(e).slice(0, 160)));
+    }, 500);
+  } catch (e) {
+    lastHotReload = { ok: false, at: Date.now(), error: String(e && e.message || e).slice(0, 240) };
+    log('hot reload failed', lastHotReload.error);
+  } finally {
+    htmlReloadBusy = false;
+    broadcast();
+    if (htmlReloadPending) { htmlReloadPending = false; scheduleHtmlHotReload(); }
+  }
 }
 
 async function startPdf(file) {
@@ -755,6 +828,10 @@ function presenterUrl() {
 
 function stopHtml() {
   audienceToolMode = 'clear';
+  clearTimeout(htmlReloadTimer);
+  htmlReloadTimer = null;
+  if (htmlWatcher) { try { htmlWatcher.stop(); } catch (e) { } htmlWatcher = null; }
+  lastHotReload = null;
   thumbnailGeneration++;
   if (deckServer) { deckServer.stop(); deckServer = null; }
   deckThumbs = [];
@@ -811,6 +888,7 @@ function sendSlideToAudience() {
     nextUrl: html.deck.mode === 'reveal' ? null : deckServer.slideUrl(nextIndex),
     slide: html.deck.slides[html.index - 1] || null,
     nextSlide: html.deck.slides[nextIndex - 1] || null,
+    transition: (html.deck.slides[html.index - 1] || {}).transition || null,
     deckTitle: html.deck.title,
     total,
     width: html.deck.width,

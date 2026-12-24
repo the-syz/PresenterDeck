@@ -134,6 +134,38 @@ h3 {
 .timing label {
   width: 50%;
 }
+.live-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  border-bottom: 1px solid #354056;
+  background: #163a2c;
+  color: #c8f5dd;
+}
+.live-notice span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.live-notice.conflict,
+.live-notice.error {
+  background: #4a2a16;
+  color: #ffe0c2;
+}
+.live-notice.assets {
+  background: #1d3557;
+  color: #d6e9ff;
+}
+.live-notice button {
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+.properties code {
+  font-size: 12px;
+  color: #9fd0ff;
+}
 [hidden] {
   display: none !important;
 }
