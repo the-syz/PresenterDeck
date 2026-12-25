@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id),
-  frame = $('canvas');
+  stage = $('stage');
 let state,
   index = 1,
   selected = null,
@@ -8,7 +8,9 @@ let state,
   version = 0,
   pendingNotes = false,
   busy = false,
-  noticeTimer = null;
+  noticeTimer = null,
+  frame = $('canvas'),
+  replayAnim = null;
 function status(text) {
   $('status').textContent = text;
 }
@@ -25,11 +27,16 @@ async function run(fn) {
 }
 function fit() {
   if (!state) return;
-  const r = $('stage').getBoundingClientRect(),
+  const r = stage.getBoundingClientRect(),
     scale = Math.min(r.width / state.width, r.height / state.height);
-  frame.style.width = state.width + 'px';
-  frame.style.height = state.height + 'px';
-  frame.style.transform = `translate(${(r.width - state.width * scale) / 2}px,${(r.height - state.height * scale) / 2}px) scale(${scale})`;
+  const transform = `translate(${(r.width - state.width * scale) / 2}px,${(r.height - state.height * scale) / 2}px) scale(${scale})`;
+  // Both the outgoing snapshot and the incoming page (during a transition preview)
+  // share the same letterboxed geometry; the wrapper layer carries the transition.
+  for (const f of stage.querySelectorAll('.stage-frame')) {
+    f.style.width = state.width + 'px';
+    f.style.height = state.height + 'px';
+    f.style.transform = transform;
+  }
 }
 function postStep() {
   const total = Number(state.slides[index - 1].steps) || 0;
@@ -45,10 +52,15 @@ function postStep() {
   $('step').textContent = `预演步骤 ${step} / ${total}`;
 }
 function reload() {
+  finishReplay();
   selected = null;
   $('fields').hidden = true;
   $('element').textContent = '选择页面元素';
-  frame.src =
+  frame.src = slideUrl();
+  fit();
+}
+function slideUrl() {
+  return (
     state.base +
     '/' +
     state.slides[index - 1].rel
@@ -57,8 +69,114 @@ function reload() {
       .map(encodeURIComponent)
       .join('/') +
     '?pd-edit=1&v=' +
-    ++version;
+    ++version
+  );
+}
+function clearReplayAnimations(layer) {
+  if (!layer) return;
+  if (typeof layer.getAnimations === 'function') {
+    for (const a of layer.getAnimations()) {
+      try { a.cancel(); } catch { }
+    }
+  }
+}
+/** Settle (or cancel) an in-flight replay transition preview: drop the outgoing
+ *  snapshot and keep the incoming frame as the active editor canvas. */
+function finishReplay() {
+  const a = replayAnim;
+  if (!a) return;
+  replayAnim = null;
+  clearTimeout(a.loadTimer);
+  try { if (a.ctl) a.ctl.cancel(); } catch { }
+  clearReplayAnimations(a.layer);
+  clearReplayAnimations(a.outLayer);
+  if (a.layer) {
+    a.layer.style.visibility = '';
+    a.layer.style.zIndex = '';
+    a.layer.style.pointerEvents = '';
+  }
+  if (a.outLayer) {
+    const old = a.outLayer.querySelector('.stage-frame');
+    if (old && old !== a.frame) old.removeAttribute('id');
+    if (a.outLayer.parentNode) a.outLayer.remove();
+  }
+  // Other editor code and self-tests address the active canvas by id.
+  if (a.frame && a.frame.id !== 'canvas') a.frame.id = 'canvas';
+  stage.style.pointerEvents = '';
+  stage.classList.remove('is-transitioning');
+}
+function currentTransition() {
+  const raw = state && state.slides[index - 1] ? state.slides[index - 1].transition : null;
+  const T = window.PDTransitions;
+  if (T) return T.normalize(raw);
+  return { type: raw && raw.type ? raw.type : 'none', duration: 0.5, easing: 'ease-out' };
+}
+function beginReplayAnimation(a) {
+  if (replayAnim !== a) return;
+  clearTimeout(a.loadTimer);
+  const T = window.PDTransitions;
+  try {
+    a.ctl = T.play({
+      incoming: a.layer,
+      outgoing: a.outLayer,
+      type: a.cfg.type,
+      duration: a.cfg.duration,
+      easing: a.cfg.easing,
+      reverse: false,
+    });
+  } catch (e) {
+    finishReplay();
+    status('切换效果预演失败：' + e.message);
+    return;
+  }
+  a.ctl.done.then(() => {
+    if (replayAnim !== a) return;
+    finishReplay();
+    const label = (T && T.LABELS && T.LABELS[a.cfg.type]) || a.cfg.type;
+    status(`已预演页面切换：${label} · ${a.cfg.duration}s${state && state.dirty ? '；有未保存修改' : ''}`);
+  });
+}
+/** Replay this page. A non-hard-cut page transition is previewed between the old
+ *  picture (outgoing snapshot) and a freshly loaded copy of this page (incoming). */
+function replayPage() {
+  step = 0;
+  $('select').checked = false;
+  const cfg = currentTransition();
+  const T = window.PDTransitions;
+  if (cfg.type === 'none' || !T || !stage || typeof T.play !== 'function') {
+    reload();
+    return;
+  }
+  finishReplay();
+  selected = null;
+  $('fields').hidden = true;
+  $('element').textContent = '选择页面元素';
+  const outLayer = frame.closest('.stage-layer');
+  const layer = document.createElement('div');
+  layer.className = 'stage-layer';
+  layer.style.zIndex = '2';
+  layer.style.visibility = 'hidden';
+  const incoming = document.createElement('iframe');
+  incoming.className = 'stage-frame';
+  incoming.title = '编辑画布';
+  incoming.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+  layer.append(incoming);
+  outLayer.style.zIndex = '1';
+  stage.append(layer);
+  const a = { cfg, layer, outLayer, frame: incoming, ctl: null, loadTimer: null };
+  replayAnim = a;
+  frame = incoming;
+  bindFrame(incoming);
   fit();
+  stage.style.pointerEvents = 'none';
+  stage.classList.add('is-transitioning');
+  // If the page never finishes loading, don't leave the old snapshot frozen.
+  a.loadTimer = setTimeout(() => {
+    if (replayAnim !== a) return;
+    finishReplay();
+    status('页面加载超时，已取消切换效果预演');
+  }, 15000);
+  incoming.src = slideUrl();
 }
 function render(reloadPage = true) {
   $('title').textContent = state.title + ' · 编辑';
@@ -168,9 +286,14 @@ function select(node, el) {
     .forEach((e) => e.style.removeProperty('outline'));
   el.style.outline = '2px solid #36a9ff';
 }
-frame.addEventListener('load', () => {
+function bindFrame(f) {
+  f.addEventListener('load', () => onFrameLoad(f));
+}
+function onFrameLoad(f) {
+  // A superseded outgoing frame navigating to about:blank must not touch state.
+  if (f !== frame) return;
   try {
-    const doc = frame.contentDocument;
+    const doc = f.contentDocument;
     const style = doc.createElement('style');
     style.textContent = '[data-pd-editor-id]:hover{outline:1px dashed #36a9ff}';
     doc.head.append(style);
@@ -187,10 +310,18 @@ frame.addEventListener('load', () => {
       true
     );
     postStep();
+    if (replayAnim && replayAnim.frame === f) {
+      // The incoming page is ready (and already at the replayed step): uncover it
+      // and play the configured transition between old and new pictures.
+      replayAnim.layer.style.visibility = '';
+      beginReplayAnimation(replayAnim);
+    }
   } catch (e) {
     status('页面加载失败：' + e.message);
+    if (replayAnim && replayAnim.frame === f) finishReplay();
   }
-});
+}
+bindFrame(frame);
 $('notes').oninput = () => {
   pendingNotes = true;
   editor.call('pending', true).catch((e) => status(e.message));
@@ -277,9 +408,7 @@ $('prev').onclick = () => {
   postStep();
 };
 $('replay').onclick = () => {
-  step = 0;
-  $('select').checked = false;
-  reload();
+  replayPage();
 };
 window.addEventListener('message', (e) => {
   if (e.source !== frame.contentWindow) return;

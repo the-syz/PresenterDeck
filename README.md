@@ -111,7 +111,7 @@ my-talk/
 
 ## 页面切换效果与热更新
 
-- **转场**：HTML 演示可在 `deck.json` 写 `transition`（全局）或每页 `transition`，支持 `fade`、`slide-left/right/up/down`、`cover`、`zoom`、`flip`、`blur`，可设 `duration`（0.1–3 秒）与 `easing`（含 `cubic-bezier(...)`）。编辑器的页面面板可以直接选，AI 也可以直接改清单；`npm run check:deck -- 文件夹` 可校验。
+- **转场**：HTML 演示可在 `deck.json` 写 `transition`（全局）或每页 `transition`，支持 `fade`、`slide-left/right/up/down`、`cover`、`zoom`、`flip`、`blur`，可设 `duration`（0.1–3 秒）与 `easing`（含 `cubic-bezier(...)`）。编辑器的页面面板可以直接选，AI 也可以直接改清单；`npm run check:deck -- 文件夹` 可校验。编辑器里对设置了非硬切换效果的页面点「重播本页」，会重置分步并实际预演一次该切换效果（硬切仍直接刷新）。
 - **热更新**：编辑预览和正在放映的 HTML 演示都会监听演示文件夹。后台 AI/编辑器保存后约 1 秒内自动刷新当前页并保留页码/分步，备注、下一页预览和缩略图同步更新；编辑器有未保存草稿时暂停并提示「载入磁盘新版」。
 - **点击翻页**：单屏/双屏下点页面空白都能前进；`interactive:true` 不再把整页当交互区，装饰性雪花/粒子画布（默认光标）仍点击翻页，只有控件、指针/抓取光标的可交互画布等才拦下点击。详见 [HTML 演示格式规范](skills/html-deck/references/HTML-DECK-SPEC.md)。
 

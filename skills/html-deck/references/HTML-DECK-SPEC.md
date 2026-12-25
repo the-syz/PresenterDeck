@@ -156,7 +156,7 @@ kit API：
 
 - `slide-left`：新页从右侧推入、旧页向左推出；`slide-right/up/down` 同理。`reverse:true` 可反转方向（适合 Forward/Back 不同观感）。
 - AI 改转场：直接改 `deck.json` 的 `transition` 或 `slides[n-1].transition` 即可，运行中的编辑器预览与放映会热更新并在下一次翻页生效，不影响正在显示的动画。不要为了转场在页面 HTML 里自己监听翻页做遮罩动画。
-- 校验：`node tools/check-deck.js "文件夹"` 会检查转场字段并给出 `transitionTypes`；编辑器“页面”面板底部「页面切换效果」可下拉选类型、拖动时长、填写缓动，保存同样写入清单。
+- 校验：`node tools/check-deck.js "文件夹"` 会检查转场字段并给出 `transitionTypes`；编辑器“页面”面板底部「页面切换效果」可下拉选类型、拖动时长、填写缓动，保存同样写入清单。非硬切的页面可在编辑器里点「重播本页」就地预演该切换效果（先回到第 1 步再切换），硬切不播动画。
 
 ## 5.2 编辑与放映时热更新
 

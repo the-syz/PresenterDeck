@@ -31,14 +31,17 @@
           ><button id="replay">重播本页</button><span id="step"></span>
         </div>
         <div id="stage">
-          <iframe
-            id="canvas"
-            title="编辑画布"
-            sandbox="allow-scripts allow-same-origin"
-          ></iframe>
+          <div class="stage-layer" id="layerA">
+            <iframe
+              id="canvas"
+              class="stage-frame"
+              title="编辑画布"
+              sandbox="allow-scripts allow-same-origin"
+            ></iframe>
+          </div>
         </div>
         <p class="hint">
-          点击页面文字或元素，在右侧修改。关闭“选取元素”可测试页面交互。标准分步在编辑状态全部显示。
+          点击页面文字或元素，在右侧修改。关闭“选取元素”可测试页面交互。标准分步在编辑状态全部显示。“重播本页”会重置分步，并按本页「页面切换效果」预演切换（硬切换时直接刷新）。
         </p>
       </section>
       <aside class="properties">
@@ -138,6 +141,7 @@
         </div>
       </aside>
     </main>
+    <script src="/__pdeck/shared/transitions.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

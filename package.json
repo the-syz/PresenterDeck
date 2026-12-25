@@ -1,6 +1,6 @@
 {
   "name": "presenterdeck",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Windows desktop presenter: HTML slide decks with dual-screen presenter view, PDF fallback, links, timer, thumbnails; optional experimental PowerPoint/WPS COM integration",
   "main": "src/main/main.js",
   "author": "Presenterdeck",

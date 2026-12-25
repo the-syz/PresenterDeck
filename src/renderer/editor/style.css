@@ -98,7 +98,12 @@ aside {
   overflow: hidden;
   background: #090c12;
 }
-#canvas {
+.stage-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.stage-frame {
   position: absolute;
   border: 0;
   transform-origin: top left;
