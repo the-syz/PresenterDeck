@@ -73,13 +73,15 @@
             <div class="src-desc">推荐直接打开导出的单文件 HTML；也兼容 deck.json 文件夹、PDF</div>
           </div>
         </div>
-        <div class="src-path" id="deckPath">未选择网页演示</div>
+        <div class="src-path-row">
+          <div class="src-path" id="deckPath">未选择网页演示</div>
+          <button id="clearDeckBtn" class="ghost src-clear" title="清空网页演示" aria-label="清空网页演示">清除</button>
+        </div>
         <div class="src-actions">
           <button id="pickSingleBtn">选择单文件…</button>
           <button id="pickDeckBtn" class="ghost">旧版文件夹…</button>
           <button id="pickPdfBtn" class="ghost">PDF 兼容播放…</button>
           <button id="pasteDeckBtn" class="ghost" title="在资源管理器复制文件夹后点这里">粘贴载入</button>
-          <button id="clearDeckBtn" class="ghost" title="清空这个位置">清除</button>
         </div>
       </div>
       <details class="optional-integration"><summary>PPT 接口（实验功能）</summary>
@@ -91,11 +93,13 @@
             <div class="src-desc">用 Office 真放映，保留动画与切换效果</div>
           </div>
         </div>
-        <div class="src-path" id="pptPath">未选择文件</div>
+        <div class="src-path-row">
+          <div class="src-path" id="pptPath">未选择文件</div>
+          <button id="clearPptBtn" class="ghost src-clear" title="清空 PPT 文件" aria-label="清空 PPT 文件">清除</button>
+        </div>
         <div class="src-actions">
           <button id="pickPptBtn">选择文件…</button>
           <button id="pastePptBtn" class="ghost" title="在资源管理器复制文件后点这里">粘贴载入</button>
-          <button id="clearPptBtn" class="ghost" title="清空这个位置">清除</button>
         </div>
       </div>
       </details>
