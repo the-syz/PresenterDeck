@@ -202,6 +202,13 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
         assert.match(fs.readFileSync(path.join(folder,'slides/01.html'),'utf8'),/修改后的标题/);
         assert.equal(JSON.parse(fs.readFileSync(path.join(folder,'deck.json'),'utf8')).slides[0].notes,'草稿演讲备注');
         assert.ok(fs.readdirSync(path.join(folder,'.presenterdeck-backups')).length);
+        assert.equal(await editJS('document.querySelector("#packSingle").disabled'),false,'Folder editing must offer single HTML export');
+        assert.equal((await invoke('getState')).session,null,'Export must not start a live presentation');
+        const exported=path.join(path.dirname(folder),path.basename(folder)+'-single.html');
+        const packed=await editJS('editor.call("packSingle",1,'+JSON.stringify(exported)+')');
+        assert.equal(packed.single,false);assert.equal(packed.pack.output,exported);assert.equal(packed.pack.pages,3);assert.deepEqual(packed.pack.missing,[]);
+        assert.match(require('../pack/container').readSingle(exported).bundle.files['slides/01.html'].data,/修改后的标题/);
+        fs.rmSync(exported,{force:true});
         const image=await editWin.webContents.capturePage();fs.writeFileSync(path.join(mediaDir,'selftest-editor.png'),image.toPNG());
         editWin.close();editWin=null;
         await invoke('openDeck',folder);

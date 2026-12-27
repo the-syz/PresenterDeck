@@ -13,6 +13,7 @@ let state,
   replayAnim = null;
 function status(text) {
   $('status').textContent = text;
+  $('status').title = text;
 }
 async function run(fn) {
   if (busy) return;
@@ -183,6 +184,11 @@ function render(reloadPage = true) {
   document.title = (state.dirty ? '* ' : '') + state.title + ' · 编辑器';
   $('undo').disabled = !state.canUndo;
   $('redo').disabled = !state.canRedo;
+  $('packSingle').disabled = !!state.single;
+  $('packSingle').textContent = state.single ? '已是单 HTML' : '打包为单 HTML…';
+  $('packSingle').title = state.single
+    ? '当前演示已经是单 HTML；修改后按保存即可写回原文件'
+    : '保存当前修改，并导出为一个可独立分发的单 HTML 文件';
   $('pages').replaceChildren();
   state.slides.forEach((s, i) => {
     const b = document.createElement('button');
@@ -389,6 +395,24 @@ async function save() {
   else if (state.backup) status('已保存；原文件备份：' + state.backup);
 }
 $('save').onclick = () => run(save);
+async function packSingle() {
+  await flushNotes();
+  const result = await editor.call('packSingle', index);
+  if (result.canceled) return;
+  state = result;
+  render(false);
+  showNotice(null);
+  const pack = state.pack;
+  if (!pack) return;
+  if (pack.missing && pack.missing.length) {
+    const detail = `单 HTML 已生成：${pack.output}。但有 ${pack.missing.length} 项本地引用未找到、未内嵌：${pack.missing.join('；')}`;
+    status(`已打包为单 HTML；有 ${pack.missing.length} 项引用未找到，请检查提示`);
+    showNotice({ type: 'error', message: detail });
+  } else {
+    status(`已保存源稿并打包为单 HTML：${pack.output}（${pack.pages} 页，${pack.files} 个文件，${(pack.bytes / 1024 / 1024).toFixed(2)} MB）`);
+  }
+}
+$('packSingle').onclick = () => run(packSingle);
 for (const kind of ['audience', 'presenter', 'both'])
   $(kind).onclick = () =>
     run(async () => {

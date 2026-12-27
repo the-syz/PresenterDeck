@@ -6,6 +6,7 @@ const { DeckServer } = require('./deck');
 const { DeckWatcher, SingleFileWatcher } = require('./deck-watcher');
 const { isSingleHtml } = require('../pack/container');
 const { actionForKey } = require('../shared/commands');
+const { suggestedSinglePath, resolveSingleTarget, exportDeckFromEditor } = require('./editor-export');
 function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleStore }) {
   const owners = new Map();
   ipcMain.handle('pd:editDeck', async (e, folder) => {
@@ -86,6 +87,7 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleSto
         layout: { singleScreen: true },
         session: {
           kind: 'html',
+          single: !!project,
           deck,
           index,
           step,
@@ -181,6 +183,28 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleSto
         revision++;
         broadcast();
         return { ...model.state(args[0]), base, backup };
+      }
+      if (method === 'packSingle') {
+        if (project) throw Error('当前演示已经是单 HTML；修改后请直接保存，软件会写回原文件。');
+        if (!win || win.isDestroyed()) throw Error('编辑器窗口不可用。');
+        let target = args[1] ? String(args[1]) : '';
+        if (!target) {
+          const picked = await dialog.showSaveDialog(win, {
+            title: '打包为单 HTML',
+            defaultPath: suggestedSinglePath(model.folder, model.deck.title),
+            filters: [{ name: 'PresenterDeck 单 HTML 网页演示', extensions: ['html', 'htm'] }],
+          });
+          if (picked.canceled || !picked.filePath) return { canceled: true };
+          target = picked.filePath;
+        }
+        // Validate first so a bad destination is rejected before source files are saved.
+        target = resolveSingleTarget(model.folder, target);
+        const { backup, pack } = exportDeckFromEditor(model, target);
+        if (watcher) watcher.sync();
+        pending = false;
+        revision++;
+        broadcast();
+        return { ...model.state(args[0]), base, single: false, backup, pack };
       }
       if (method === 'reloadDisk') {
         return { ...reloadFromDisk('manual'), base };

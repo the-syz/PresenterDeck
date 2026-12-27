@@ -3,9 +3,9 @@
 ## 用户怎么用
 
 - 主入口是控制台的「选择单文件…」，也支持把 `.html` 拖进窗口、命令行 `PresenterDeck.exe "路径\演示.html"`。
-- 播放时一个文件即可离线使用：页面、图片、字体、CSS/JS、`deck.json`（含备注、分步、转场）全部内嵌。大资源（视频/超大字体）仍建议放外部相对路径，单文件会跳过它们并保留引用。
+- 播放时一个文件即可离线使用：页面、图片、字体、CSS/JS、`deck.json`（含备注、分步、转场）等可静态追踪的本地资源全部内嵌。没有“大文件自动跳过”规则；漏内嵌会在打包结果的 `missing` 中报告。包含大体积音视频的复杂大项目按 [html-deck skill](../skills/html-deck/SKILL.md) 的阈值优先以文件夹交付。
 - 点「编辑 HTML 演示」会从单文件解出内部工作副本；保存面板/文字/转场/备注后重新压缩写回原 `.html`，并在 `%APPDATA%\presenterdeck\single-projects\<路径哈希>\backups\` 保留最近 12 份。用户不需要维护旁路文件夹。
-- 旧版演示文件夹（`deck.json + slides/ + assets/`）与 PDF 保持原行为，仍可直接打开、编辑、打包。打包入口 `node tools/pack.js <演示文件夹> [-o out.html]`。
+- 旧版演示文件夹（`deck.json + slides/ + assets/`）与 PDF 保持原行为，仍可直接打开、编辑、打包。文件夹编辑器顶栏的「打包为单 HTML…」会先保存当前草稿，再让你选择源文件夹以外的输出位置；源文件夹不会被转换或删除。命令行入口 `node tools/pack.js <演示文件夹> [-o out.html]`。
 
 ## 文件结构
 
