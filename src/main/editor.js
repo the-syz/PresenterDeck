@@ -3,12 +3,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { EditorModel } = require('./editor-model');
 const { DeckServer } = require('./deck');
-const { DeckWatcher } = require('./deck-watcher');
+const { DeckWatcher, SingleFileWatcher } = require('./deck-watcher');
+const { isSingleHtml } = require('../pack/container');
 const { actionForKey } = require('../shared/commands');
-function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
+function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleStore }) {
   const owners = new Map();
   ipcMain.handle('pd:editDeck', async (e, folder) => {
-    const model = new EditorModel(folder),
+    let project = null;
+    if (singleStore) {
+      const abs = path.resolve(String(folder || ''));
+      if (isSingleHtml(abs)) project = singleStore.ensure(abs);
+      else project = singleStore.forWorkDir(abs);
+    }
+    const model = new EditorModel(project ? project.workDir : folder),
       previews = new Map();
     let index = 1,
       step = 0,
@@ -161,6 +168,14 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
       }
       if (method === 'save') {
         const backup = model.save();
+        if (project) {
+          const pack = project.saveToSingle();
+          if (watcher) watcher.sync();
+          pending = false;
+          revision++;
+          broadcast();
+          return { ...model.state(args[0]), base, backup, pack };
+        }
         if (watcher) watcher.sync();
         pending = false;
         revision++;
@@ -356,8 +371,22 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir }) {
         sendEditorState();
       }
     }
-    watcher = new DeckWatcher(model.folder, { onChange: onExternalChange });
-    watcher.start();
+    if (project) {
+      watcher = new SingleFileWatcher(project.file, {
+        onChange: () => {
+          try { project.syncFromSingle(); }
+          catch (err) {
+            notifyEditor({ type: 'error', message: '单文件暂时无法解析（可能正在写入）：' + err.message, at: Date.now() });
+            throw err; // watcher keeps the old baseline and retries
+          }
+          onExternalChange();
+        },
+      });
+      watcher.start();
+    } else {
+      watcher = new DeckWatcher(model.folder, { onChange: onExternalChange });
+      watcher.start();
+    }
     return true;
   });
   ipcMain.handle('pd:editor', async (e, method, ...args) => {

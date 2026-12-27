@@ -30,7 +30,9 @@ const fs = require('node:fs');
 const { Agent } = require('./agent');
 const settings = require('./settings');
 const { loadDeck, loadPdfDeck, DeckServer } = require('./deck');
-const { DeckWatcher } = require('./deck-watcher');
+const { DeckWatcher, SingleFileWatcher } = require('./deck-watcher');
+const { isSingleHtml } = require('../pack/container');
+const { SingleStore } = require('./single-project');
 const { computeLayout: computeLayoutPure, swappedSettings } = require('./layout');
 const { defaultMediaDir } = require('./paths');
 const { createDisplayService, requestDisplayBroker } = require('./display');
@@ -45,6 +47,8 @@ const AGENT_SCRIPT = app.isPackaged
 let consoleWin = null;
 let audienceWin = null;
 let presenterWin = null;
+let singleStore = null;
+let showSingleWatcher = null;
 let replacingPresenter = null;
 let overlayWin = null;
 let overlayMode = 'clear';
@@ -319,7 +323,9 @@ function currentSessionState() {
         mode: html.deck.mode,
         width: html.deck.width,
         height: html.deck.height,
-        folder: html.deck.folder,
+        folder: html.deck.sourceFile || html.deck.folder,
+        workFolder: html.deck.folder,
+        sourceKind: html.deck.sourceKind || 'folder',
       },
       index: html.index,
       step: html.step,
@@ -705,8 +711,20 @@ function sendDeckThumbs(done) {
   } catch { }
 }
 
+function loadAnyDeck(source) {
+  const full = path.resolve(String(source || ''));
+  if (isSingleHtml(full)) {
+    const project = singleStore.ensure(full);
+    const deck = loadDeck(project.workDir);
+    deck.sourceFile = project.file;
+    deck.sourceKind = 'single';
+    return deck;
+  }
+  return loadDeck(full);
+}
+
 async function startDeck(folderOrDeck) {
-  const deck = typeof folderOrDeck === 'string' ? loadDeck(folderOrDeck) : folderOrDeck;
+  const deck = typeof folderOrDeck === 'string' ? loadAnyDeck(folderOrDeck) : folderOrDeck;
   if (ppt && ppt.state.active) await ppt.close();
   stopHtml();
   destroyShowWindows();
@@ -716,7 +734,7 @@ async function startDeck(folderOrDeck) {
   const base = await deckServer.start(deck);
   deckServer.baseUrl = base;
   html = { deck, index: 1, step: deck.slides[0] && deck.slides[0].steps ? 1 : 0, base };
-  if (typeof folderOrDeck === 'string') settings.save({ lastDeckFolder: folderOrDeck, lastSourceKind: 'html' });
+  if (typeof folderOrDeck === 'string') settings.save({ lastDeckFolder: deck.sourceFile || folderOrDeck, lastSourceKind: 'html' });
   else log('deck started', deck.mode, deck.title, 'pages=' + deck.slides.length);
   await layoutShow();
   createAudience(layout.audienceId, base + '/__pdeck/audience/viewer.html');
@@ -727,7 +745,21 @@ async function startDeck(folderOrDeck) {
   const generation = thumbnailGeneration;
   setTimeout(() => { buildDeckThumbs(deck, generation).catch((e) => log('deck thumbs failed', String(e).slice(0, 160))); }, 1400);
   // Live editing: an AI / external editor rewriting the deck folder updates the running show.
-  if (deck.folder && deck.mode === 'deck') {
+  if (deck.sourceFile) {
+    try {
+      const project = singleStore.open(deck.sourceFile);
+      if (showSingleWatcher) showSingleWatcher.stop();
+      showSingleWatcher = new SingleFileWatcher(project.file, {
+        onChange: () => {
+          try {
+            if (!html || !html.deck || html.deck.sourceFile !== project.file) return;
+            if (project.syncFromSingle()) scheduleHtmlHotReload();
+          } catch (e) { log('single hot sync failed', String(e && e.message || e).slice(0, 200)); }
+        },
+      });
+      showSingleWatcher.start();
+    } catch (e) { log('single watcher start failed', String(e && e.message || e).slice(0, 160)); }
+  } else if (deck.folder && deck.mode === 'deck') {
     try {
       if (htmlWatcher) htmlWatcher.stop();
       htmlWatcher = new DeckWatcher(deck.folder, { onChange: () => scheduleHtmlHotReload() });
@@ -768,6 +800,8 @@ async function applyHtmlHotReload() {
     const ns = fresh.slides[newIndex - 1];
     newStep = ns && ns.steps ? Math.max(1, Math.min(ns.steps, html.step || 1)) : 0;
     const oldRel = prevRel;
+    if (html.deck.sourceFile) { fresh.sourceFile = html.deck.sourceFile; fresh.sourceKind = 'single'; }
+    else if (html.deck.sourceKind) fresh.sourceKind = html.deck.sourceKind;
     html.deck = fresh;
     html.index = newIndex;
     html.step = newStep;
@@ -831,6 +865,7 @@ function stopHtml() {
   clearTimeout(htmlReloadTimer);
   htmlReloadTimer = null;
   if (htmlWatcher) { try { htmlWatcher.stop(); } catch (e) { } htmlWatcher = null; }
+  if (showSingleWatcher) { try { showSingleWatcher.stop(); } catch (e) { } showSingleWatcher = null; }
   lastHotReload = null;
   thumbnailGeneration++;
   if (deckServer) { deckServer.stop(); deckServer = null; }
@@ -956,7 +991,7 @@ async function stopShow(reason) {
 /* ---------------- ipc ---------------- */
 
 function registerIpc() {
-  require('./editor').registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir: RENDERER });
+  require('./editor').registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir: RENDERER, singleStore });
   ipcMain.handle('pd:getState', async () => {
     ensureScreensCache();
     computeLayout();
@@ -1004,6 +1039,13 @@ function registerIpc() {
     const r = await dialog.showOpenDialog(consoleWin, { title: '选择网页演示文件夹', properties: ['openDirectory'] });
     return r.canceled ? null : r.filePaths[0];
   });
+  ipcMain.handle('pd:chooseSingle', async () => {
+    const r = await dialog.showOpenDialog(consoleWin, {
+      title: '选择单文件 HTML 演示', properties: ['openFile'],
+      filters: [{ name: 'PresenterDeck 单文件演示', extensions: ['html', 'htm'] }],
+    });
+    return r.canceled ? null : r.filePaths[0];
+  });
 
   ipcMain.handle('pd:openPpt', async (e, file) => startPpt(file));
 
@@ -1025,6 +1067,10 @@ function registerIpc() {
         return { ok: true, kind: 'html', value: full, title: deck.title, slides: deck.slides.length };
       }
       if (['.html', '.htm'].includes(ext)) {
+        if (isSingleHtml(full)) {
+          const deck = loadAnyDeck(full);
+          return { ok: true, kind: 'html', value: full, title: deck.title, slides: deck.slides.length, single: true };
+        }
         const dir = path.dirname(full);
         const deck = loadDeck(dir);
         return { ok: true, kind: 'html', value: dir, title: deck.title, slides: deck.slides.length };
@@ -1091,6 +1137,11 @@ function registerIpc() {
         return { ok: true, kind: 'html', value: full };
       }
       if (['.html', '.htm'].includes(ext)) {
+        if (isSingleHtml(full)) {
+          const deck = loadAnyDeck(full);
+          await startDeck(full);
+          return { ok: true, kind: 'html', value: full, title: deck.title, single: true };
+        }
         const deck = loadDeck(path.dirname(full));
         await startDeck(deck);
         return { ok: true, kind: 'html', value: path.dirname(full), title: deck.title };
@@ -1335,6 +1386,7 @@ function pickCliTarget() {
     const p = path.resolve(raw.replace(/^"|"$/g, ''));
     if (!fs.existsSync(p)) continue;
     if (/\.(pptx?|ppsx?|potx?|pdf)$/i.test(p)) return p;
+    if (/\.html?$/i.test(p) && isSingleHtml(p)) return p;
     try {
       if (fs.statSync(p).isDirectory()) {
         if (fs.existsSync(path.join(p, 'deck.json')) || fs.existsSync(path.join(p, 'index.html'))) return p;
@@ -1359,9 +1411,13 @@ const CHECK_DECK = CHECK_DECK_IDX >= 0 ? (process.argv[CHECK_DECK_IDX + 1] || ''
 async function runDeckCheck(target) {
   const issues = [];
   const root = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', '..');
-  const folder = target && target.trim() ? target : path.join(root, 'examples', 'product-launch');
+  let folder = target && target.trim() ? target : path.join(root, 'examples', 'product-launch');
   let deck = null;
   try {
+    if (singleStore && fs.existsSync(folder) && fs.statSync(folder).isFile() && isSingleHtml(folder)) {
+      const project = singleStore.ensure(folder);
+      folder = project.workDir;
+    }
     deck = loadDeck(folder);
   } catch (e) {
     issues.push({ level: 'error', code: 'load', message: String(e.message || e) });
@@ -1406,6 +1462,7 @@ async function runDeckCheck(target) {
 
 app.whenReady().then(async () => {
   if (!gotSingleLock) return;
+  singleStore = new SingleStore(path.join(app.getPath('userData'), 'single-projects'));
   watchDisplays();
   try { startAssetServer(); } catch (e) { log('asset server failed', e.message); }
   registerIpc();

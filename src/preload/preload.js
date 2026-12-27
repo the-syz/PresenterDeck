@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('pd', {
   setSettings: (patch) => invoke('pd:setSettings', patch),
   choosePpt: () => invoke('pd:choosePpt'),
   chooseDeck: () => invoke('pd:chooseDeck'),
+  chooseSingle: () => invoke('pd:chooseSingle'),
   openPpt: (file) => invoke('pd:openPpt', file),
   openDeck: (folder) => invoke('pd:openDeck', folder),
   editDeck: (folder) => invoke('pd:editDeck', folder),

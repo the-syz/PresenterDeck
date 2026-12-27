@@ -1,10 +1,19 @@
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
+const os = require('node:os');
 const { loadDeck } = require('../src/main/deck');
+const { isSingleHtml, readSingle, materialize } = require('../src/pack/container');
 const { validate: validateTransition } = require('../src/renderer/shared/transitions');
+let unpacked = null;
 try {
-  const deck = loadDeck(path.resolve(process.argv[2] || 'examples/product-launch'));
+  let input = path.resolve(process.argv[2] || 'examples/product-launch');
+  if (fs.existsSync(input) && fs.statSync(input).isFile() && isSingleHtml(input)) {
+    unpacked = fs.mkdtempSync(path.join(os.tmpdir(), 'presenterdeck-check-'));
+    materialize(readSingle(input).bundle, unpacked);
+    input = unpacked;
+  }
+  const deck = loadDeck(input);
   const problems = [];
   if (deck.mode === 'deck') {
     const raw = JSON.parse(fs.readFileSync(path.join(deck.folder, 'deck.json'), 'utf8'));
@@ -24,3 +33,4 @@ try {
     }, null, 2));
   }
 } catch (error) { console.error(JSON.stringify({ok:false,error:error.message})); process.exitCode=1; }
+finally { if (unpacked) { try { fs.rmSync(unpacked, { recursive: true, force: true }); } catch { } } }

@@ -16,6 +16,7 @@ class DeckWatcher {
     this.debounceMs = debounceMs;
     this.pollMs = pollMs;
     this.last = '';
+    this.pending = '';
     this.started = false;
     this.watcher = null;
     this.timer = null;
@@ -93,4 +94,45 @@ class DeckWatcher {
   }
 }
 
-module.exports = { DeckWatcher };
+/** Watch one canonical file (the single .html). Polling survives atomic replace/rename. */
+class SingleFileWatcher {
+  constructor(file, { onChange, debounceMs = 220, pollMs = 500 } = {}) {
+    this.file = file;
+    this.onChange = typeof onChange === 'function' ? onChange : () => { };
+    this.debounceMs = debounceMs;
+    this.pollMs = pollMs;
+    this.last = '';
+    this.started = false;
+    this.timer = null;
+    this.debounce = null;
+    this._sig = () => { try { const st = fs.statSync(this.file); return st.mtimeMs + '|' + st.size; } catch { return ''; } };
+    this._tick = () => this.check();
+  }
+  start() {
+    if (this.started) return;
+    this.started = true;
+    this.last = this._sig();
+    this.timer = setInterval(this._tick, this.pollMs);
+    if (this.timer.unref) this.timer.unref();
+  }
+  check() {
+    if (!this.started) return false;
+    const sig = this._sig();
+    if (!sig || sig === this.last || sig === this.pending) return false;
+    this.pending = sig;
+    clearTimeout(this.debounce);
+    this.debounce = setTimeout(() => {
+      const attempt = this.pending;
+      this.pending = '';
+      try { this.onChange(); this.last = attempt; }
+      catch (e) { /* keep old baseline so a partial write is retried on next poll */ }
+    }, this.debounceMs);
+    if (this.debounce.unref) this.debounce.unref();
+    return true;
+  }
+  /** Baseline after our own atomic write, so it is not treated as external input. */
+  sync() { this.last = this._sig(); this.pending = ''; clearTimeout(this.debounce); }
+  stop() { this.started = false; clearTimeout(this.debounce); clearInterval(this.timer); this.timer = null; }
+}
+
+module.exports = { DeckWatcher, SingleFileWatcher };

@@ -24,7 +24,7 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
   const invoke = (method, ...args) => js('Promise.resolve(pd[' + JSON.stringify(method) + '](...' + JSON.stringify(args) + '))');
   const player = kind => BrowserWindow.getAllWindows().find(w => w.webContents.getURL().includes('/' + kind + '/'));
   const content = code => player('audience').webContents.executeJavaScript(code);
-  const ready = selector => until(() => content('!!document.querySelector("#slideFrame").contentDocument?.querySelector(' + JSON.stringify(selector) + ')'), 'Slide not ready: ' + selector);
+  const ready = selector => until(() => content('!!document.querySelector(".slide-layer.on .slide-frame").contentDocument?.querySelector(' + JSON.stringify(selector) + ')'), 'Slide not ready: ' + selector);
   const root = app.isPackaged ? process.resourcesPath : path.join(__dirname, '../..');
   async function check(name, fn) {
     try { await fn(); steps.push({ name, ok: true }); log('selftest', name, 'ok'); }
@@ -84,7 +84,7 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
       await ready('[data-step]');
       await invoke('next'); state = await invoke('getState'); assert.equal(state.session.step, 2);
       await invoke('prev'); state = await invoke('getState'); assert.equal(state.session.step, 1);
-      await until(() => content('document.querySelector("#slideFrame").contentWindow.Deck.step === 1'), 'Audience step not synchronized');
+      await until(() => content('document.querySelector(".slide-layer.on .slide-frame").contentWindow.Deck.step === 1'), 'Audience step not synchronized');
     });
     await check('Thumbnail generation', async () => {
       await until(async () => (await invoke('deckThumbs')).filter(Boolean).length === 3, 'Thumbnails missing');
@@ -96,9 +96,9 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
     });
     await check('Interactive click forwarding', async () => {
       await invoke('openDeck', path.join(root, 'examples/product-launch')); await invoke('htmlGoto', 11); await ready('#openModal');
-      const position = await content('(() => { const f=document.querySelector("#slideFrame"), r=f.contentDocument.querySelector("#openModal").getBoundingClientRect(); return {x:(r.x+r.width/2)/f.contentWindow.innerWidth,y:(r.y+r.height/2)/f.contentWindow.innerHeight}; })()');
+      const position = await content('(() => { const f=document.querySelector(".slide-layer.on .slide-frame"), r=f.contentDocument.querySelector("#openModal").getBoundingClientRect(); return {x:(r.x+r.width/2)/f.contentWindow.innerWidth,y:(r.y+r.height/2)/f.contentWindow.innerHeight}; })()');
       await invoke('pageClick', position);
-      await until(() => content('document.querySelector("#slideFrame").contentDocument.querySelector("#mask").classList.contains("on")'), 'Forwarded click failed');
+      await until(() => content('document.querySelector(".slide-layer.on .slide-frame").contentDocument.querySelector("#mask").classList.contains("on")'), 'Forwarded click failed');
       assert.equal((await invoke('getState')).session.index, 11);
     });
     await check('Interactive range forwarding', async () => {
@@ -106,11 +106,11 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
       // The existing startup broadcast runs at 700 ms and reapplies the slide's
       // initial step. Wait for it before testing an interactive user change.
       await wait(900);
-      const position = await content('(() => { const f=document.querySelector("#slideFrame"), r=f.contentDocument.querySelector("#spd").getBoundingClientRect(); return {x:(r.x+r.width*0.8)/f.contentWindow.innerWidth,y:(r.y+r.height/2)/f.contentWindow.innerHeight,phase:"move"}; })()');
-      assert.equal(await content('(() => { const f=document.querySelector("#slideFrame"), p=' + JSON.stringify(position) + '; return f.contentDocument.elementFromPoint(p.x*f.contentWindow.innerWidth,p.y*f.contentWindow.innerHeight)?.id; })()'), 'spd');
-      const before = await content('document.querySelector("#slideFrame").contentDocument.querySelector("#spd").value');
+      const position = await content('(() => { const f=document.querySelector(".slide-layer.on .slide-frame"), r=f.contentDocument.querySelector("#spd").getBoundingClientRect(); return {x:(r.x+r.width*0.8)/f.contentWindow.innerWidth,y:(r.y+r.height/2)/f.contentWindow.innerHeight,phase:"move"}; })()');
+      assert.equal(await content('(() => { const f=document.querySelector(".slide-layer.on .slide-frame"), p=' + JSON.stringify(position) + '; return f.contentDocument.elementFromPoint(p.x*f.contentWindow.innerWidth,p.y*f.contentWindow.innerHeight)?.id; })()'), 'spd');
+      const before = await content('document.querySelector(".slide-layer.on .slide-frame").contentDocument.querySelector("#spd").value');
       await invoke('pageDrag', position); await wait(100);
-      const after = await content('document.querySelector("#slideFrame").contentDocument.querySelector("#spd").value');
+      const after = await content('document.querySelector(".slide-layer.on .slide-frame").contentDocument.querySelector("#spd").value');
       assert.notEqual(after, before);
     });
     await check('Blackout and ink overlay', async () => {
@@ -127,7 +127,7 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
     await check('PDF fallback navigation', async () => {
       const pdf = app.isPackaged ? path.join(root,'selftest/sample.pdf') : path.join(root,'test/fixtures/sample.pdf');
       await invoke('openPdf',pdf); assert.equal((await invoke('getState')).session.kind,'pdf');
-      await until(() => content('!!document.querySelector("#slideFrame").contentDocument?.querySelector("iframe")'), 'PDF frame missing');
+      await until(() => content('!!document.querySelector(".slide-layer.on .slide-frame").contentDocument?.querySelector("iframe")'), 'PDF frame missing');
       await invoke('next'); assert.equal((await invoke('getState')).session.index,2);
       const response = await fetch((await player('audience').webContents.executeJavaScript('location.origin')) + '/__pdeck/pdfdata');
       assert.equal(response.status,200); assert.ok((await response.arrayBuffer()).byteLength > 1000);
@@ -189,13 +189,13 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
         await editJS('document.querySelector("#notes").value="草稿演讲备注";document.querySelector("#notes").dispatchEvent(new Event("input"));document.querySelector("#both").click();void 0;');
         await until(()=>!!preview('audience')&&!!preview('presenter'),'Draft preview windows missing');
         await until(()=>preview('presenter').webContents.executeJavaScript('document.querySelector("#notes").textContent === "草稿演讲备注"'),'Presenter draft notes missing');
-        try {await until(()=>audienceJS('document.querySelector("#slideFrame").contentDocument?.querySelector("h1")?.textContent === "修改后的标题"'),'Audience draft text missing');}
-        catch(error){throw Error(error.message+' '+await audienceJS('JSON.stringify({url:document.querySelector("#slideFrame")?.src,body:document.querySelector("#slideFrame")?.contentDocument?.body?.innerText,html:document.body.innerHTML.slice(-800)})'));}
-        const opacity=()=>audienceJS('getComputedStyle(document.querySelector("#slideFrame").contentDocument.querySelector("h1")).opacity');
+        try {await until(()=>audienceJS('document.querySelector(".slide-layer.on .slide-frame").contentDocument?.querySelector("h1")?.textContent === "修改后的标题"'),'Audience draft text missing');}
+        catch(error){throw Error(error.message+' '+await audienceJS('JSON.stringify({url:document.querySelector(".slide-layer.on .slide-frame")?.src,body:document.querySelector(".slide-layer.on .slide-frame")?.contentDocument?.body?.innerText,html:document.body.innerHTML.slice(-800)})'));}
+        const opacity=()=>audienceJS('getComputedStyle(document.querySelector(".slide-layer.on .slide-frame").contentDocument.querySelector("h1")).opacity');
         await until(async()=>Number(await opacity())<.01,'Draft element must be hidden before its step');
         await audienceJS('pd.htmlNext()');
         try{await until(async()=>Number(await opacity())>.99,'Draft step animation did not play');}
-        catch(error){throw Error(error.message+' '+await audienceJS('(async()=>{const f=document.querySelector("#slideFrame"),h=f.contentDocument.querySelector("h1");return JSON.stringify({state:await pd.getState(),html:h.outerHTML,style:f.contentWindow.getComputedStyle(h).cssText,opacity:f.contentWindow.getComputedStyle(h).opacity})})()'));}
+        catch(error){throw Error(error.message+' '+await audienceJS('(async()=>{const f=document.querySelector(".slide-layer.on .slide-frame"),h=f.contentDocument.querySelector("h1");return JSON.stringify({state:await pd.getState(),html:h.outerHTML,style:f.contentWindow.getComputedStyle(h).cssText,opacity:f.contentWindow.getComputedStyle(h).opacity})})()'));}
         assert.equal((await invoke('getState')).session,null,'Preview must not start a live presentation');
         await editJS('document.querySelector("#save").click();void 0;');
         await until(()=>editJS('editor.call("load",1).then(s=>!s.dirty)'),'Editor save failed');
@@ -205,9 +205,9 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
         const image=await editWin.webContents.capturePage();fs.writeFileSync(path.join(mediaDir,'selftest-editor.png'),image.toPNG());
         editWin.close();editWin=null;
         await invoke('openDeck',folder);
-        await until(()=>content('document.querySelector("#slideFrame").contentDocument?.querySelector("h1")?.textContent === "修改后的标题"'),'Saved HTML did not open in live player');
+        await until(()=>content('document.querySelector(".slide-layer.on .slide-frame").contentDocument?.querySelector("h1")?.textContent === "修改后的标题"'),'Saved HTML did not open in live player');
         await invoke('next');
-        await until(()=>content('document.querySelector("#slideFrame").contentDocument?.querySelector("h1")?.classList.contains("pd-on")'),'Saved motion runtime missing from live player');
+        await until(()=>content('document.querySelector(".slide-layer.on .slide-frame").contentDocument?.querySelector("h1")?.classList.contains("pd-on")'),'Saved motion runtime missing from live player');
         assert.equal((await invoke('getState')).session.deck.slides[0].notes,'草稿演讲备注');
         await invoke('stop');
       } finally {if(editWin&&!editWin.isDestroyed())editWin.destroy();fs.rmSync(folder,{recursive:true,force:true});}

@@ -385,7 +385,8 @@ async function save() {
   await flushNotes();
   state = await editor.call('save', index);
   render(false);
-  if (state.backup) status('已保存；原文件备份：' + state.backup);
+  if (state.pack) status('已保存到单文件：' + state.pack.output + '（' + state.pack.pages + ' 页，' + (state.pack.bytes / 1024 / 1024).toFixed(2) + ' MB）');
+  else if (state.backup) status('已保存；原文件备份：' + state.backup);
 }
 $('save').onclick = () => run(save);
 for (const kind of ['audience', 'presenter', 'both'])

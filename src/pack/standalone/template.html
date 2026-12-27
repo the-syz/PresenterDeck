@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="generator" content="PresenterDeck Single-File" />
+<meta name="pd-format" content="presenterdeck-single/1" />
+<title>%%TITLE%%</title>
+<style>%%RUNTIME_CSS%%</style>
+</head>
+<body>
+<div class="pd-app" id="pdApp">
+  <header class="pd-top">
+    <div class="pd-brand">
+      <span class="pd-mark">PD</span>
+      <div class="pd-titles">
+        <div class="pd-title" id="pdTitle">%%TITLE%%</div>
+        <div class="pd-sub">PresenterDeck 单文件预览 · 离线可播</div>
+      </div>
+    </div>
+    <div class="pd-actions">
+      <button class="pd-btn" id="pdPrev" type="button" title="上一页（← / PageUp）">◀ 上一页</button>
+      <span class="pd-counter" id="pdCounter">– / –</span>
+      <button class="pd-btn pd-primary" id="pdNext" type="button" title="下一页（→ / 空格 / PageDown）">下一页 ▶</button>
+      <button class="pd-btn pd-ghost" id="pdFull" type="button" title="全屏（F）">⛶ 全屏</button>
+    </div>
+  </header>
+  <div class="pd-progress"><i id="pdBar"></i></div>
+  <main class="pd-stage" id="stage">
+    <div class="pd-black" id="pdBlack" hidden></div>
+    <div class="pd-end" id="pdEnd" hidden>
+      <div class="pd-end-card">
+        <div class="pd-end-title">放映结束</div>
+        <div class="pd-end-sub">已到最后一页 · 按 ← 返回，或重新播放</div>
+        <button class="pd-btn pd-primary" id="pdRestart" type="button">重新播放</button>
+      </div>
+    </div>
+    <div class="pd-splash" id="pdSplash">
+      <div class="pd-spinner"></div>
+      <div id="pdSplashText">正在解包资源…</div>
+    </div>
+  </main>
+  <footer class="pd-foot">
+    <span>← → / 空格 翻页 · F 全屏 · B 黑屏 · Home / End 首尾页</span>
+    <span class="pd-status" id="pdStatus"></span>
+  </footer>
+</div>
+<script type="application/json" id="pd-payload">%%PAYLOAD%%</script>
+<script>
+%%RUNTIME_JS%%
+</script>
+</body>
+</html>

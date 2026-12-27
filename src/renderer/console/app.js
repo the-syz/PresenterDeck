@@ -18,7 +18,7 @@ let toastTimer = null;
 document.getElementById('editDeckBtn').onclick = async () => {
   try {
     if (state?.session) { toast('请先结束放映，再编辑演示文件', true); return; }
-    const folder = sourceKind === 'html' && deckFolder && !/\.pdf$/i.test(deckFolder) ? deckFolder : await pd.chooseDeck();
+    const folder = sourceKind === 'html' && deckFolder && !/\.pdf$/i.test(deckFolder) ? deckFolder : await pd.chooseSingle();
     if (folder) await pd.editDeck(folder);
   } catch (error) { toast(error.message, true); }
 };
@@ -147,7 +147,7 @@ function render() {
   // source paths
   $('#pptPath').textContent = pptFile || '未选择文件';
   $('#pptPath').classList.toggle('set', !!pptFile);
-  $('#deckPath').textContent = deckFolder || '未选择文件夹';
+  $('#deckPath').textContent = deckFolder || '未选择网页演示';
   $('#deckPath').classList.toggle('set', !!deckFolder);
   $('#srcPpt').classList.toggle('selected', sourceKind === 'ppt');
   $('#srcHtml').classList.toggle('selected', sourceKind === 'html');
@@ -225,7 +225,7 @@ async function loadFromPath(p) {
   const r = await pd.preparePath(p);
   if (r && r.ok) {
     setSource(r.kind === 'ppt' ? 'ppt' : 'html', r.value);
-    const label = r.kind === 'ppt' ? 'PPT' : ('网页演示' + (r.slides ? '（' + r.slides + ' 页）' : ''));
+    const label = r.kind === 'ppt' ? 'PPT' : ((r.single ? '单文件网页演示' : '网页演示') + (r.slides ? '（' + r.slides + ' 页）' : ''));
     toast('已载入' + label + '：' + (r.title || '') + ' — 点“开始放映”');
     return true;
   }
@@ -310,6 +310,11 @@ function bind() {
   $('#pickDeckBtn').onclick = async () => {
     const d = await pd.chooseDeck();
     if (d) setSource('html', d);
+  };
+  const pickSingleBtn = $('#pickSingleBtn');
+  if (pickSingleBtn) pickSingleBtn.onclick = async () => {
+    const f = await pd.chooseSingle();
+    if (f) await loadFromPath(f);
   };
   $('#pickPdfBtn').onclick = async () => {
     const f = await pd.choosePdf();
