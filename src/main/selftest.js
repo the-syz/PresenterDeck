@@ -114,9 +114,23 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
       assert.notEqual(after, before);
     });
     await check('Blackout and ink overlay', async () => {
-      await invoke('overlay', 'black'); await wait(200); await invoke('overlay', 'clear');
+      await invoke('overlay', 'black');
+      await until(async () => {
+        const overlay = player('overlay');
+        return overlay && await overlay.webContents.executeJavaScript('document.body.className') === 'mode-black';
+      }, 'Black overlay did not activate');
+      const overlay = player('overlay'); assert.ok(overlay);
+      await invoke('overlay', 'clear'); await wait(100);
+      if ((await invoke('getState')).layout.singleScreen) {
+        // Single-screen ink is drawn locally in the audience window; no second ink window is created.
+        await invoke('overlay', 'ink'); await wait(100);
+        const drawing = await content(`(() => { const c = document.querySelector('#singleInk'); return { pointer: c.style.pointerEvents, cursor: c.style.cursor }; })()`);
+        assert.deepEqual(drawing, { pointer: 'auto', cursor: 'crosshair' });
+        await invoke('overlay', 'clear'); await wait(100);
+        assert.equal(await content(`document.querySelector('#singleInk').style.pointerEvents`), 'none');
+        return;
+      }
       await invoke('overlay', 'ink'); await wait(200);
-      const overlay=player('overlay'); assert.ok(overlay);
       await invoke('ink', { mode:'ink', type:'start', x:0.1, y:0.1 });
       await invoke('ink', { mode:'ink', type:'move', x:0.3, y:0.3 });
       await invoke('ink', { mode:'ink', type:'end', x:0.3, y:0.3 });

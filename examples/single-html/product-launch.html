@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="generator" content="PresenterDeck Single-File" />
+<meta name="pd-format" content="presenterdeck-single/1" />
+<title>月桂计划 · 内部发布会</title>
+<style>:root { color-scheme: dark; --pd-bg: #070b14; --pd-panel: #0d1424; --pd-line: #1e2a44; --pd-text: #e8eefc; --pd-dim: #8ea0c2; --pd-accent: #4f8cff; --pd-accent2: #35d0c0; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--pd-bg); color: var(--pd-text); overflow: hidden; font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+.pd-app { height: 100%; display: flex; flex-direction: column; }
+.pd-top { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 18px; background: linear-gradient(180deg, #0d1527, #0a1120); border-bottom: 1px solid var(--pd-line); }
+.pd-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pd-mark { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; letter-spacing: .5px; color: #041018; background: linear-gradient(135deg, #39e0d0, #4f8cff); }
+.pd-titles { min-width: 0; }
+.pd-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52vw; }
+.pd-sub { font-size: 11px; color: var(--pd-dim); margin-top: 2px; letter-spacing: .2px; }
+.pd-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.pd-btn { appearance: none; border: 1px solid var(--pd-line); background: #131d33; color: var(--pd-text); font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: background .15s ease, border-color .15s ease, transform .1s ease; }
+.pd-btn:hover { background: #1a2743; border-color: #2c4069; }
+.pd-btn:active { transform: translateY(1px); }
+.pd-btn:disabled { opacity: .4; cursor: default; }
+.pd-primary { background: linear-gradient(180deg, #3f86ff, #2c6cf0); border-color: #4b8cff; font-weight: 700; }
+.pd-primary:hover { background: linear-gradient(180deg, #4f92ff, #3576f7); border-color: #66a0ff; }
+.pd-ghost { background: transparent; }
+.pd-counter { min-width: 66px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: #c9d8f5; padding: 6px 8px; border-radius: 8px; background: #0b1324; border: 1px solid #17233b; }
+.pd-progress { flex: 0 0 3px; height: 3px; background: #101a2e; }
+.pd-progress > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #35d0c0, #4f8cff); transition: width .25s ease; }
+.pd-stage { position: relative; flex: 1 1 auto; min-height: 0; background: #03060c; overflow: hidden; }
+.pd-layer { position: absolute; inset: 0; z-index: 1; will-change: transform, opacity, filter; pointer-events: auto; }
+.pd-layer[hidden] { display: none !important; }
+.pd-box { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #000; overflow: hidden; box-shadow: 0 0 0 1px rgba(120, 160, 255, .08); }
+.pd-frame { display: block; width: 100%; height: 100%; border: 0; background: #000; }
+.pd-foot { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 18px; font-size: 11px; color: #7084a6; background: #080d18; border-top: 1px solid #131d31; white-space: nowrap; overflow: hidden; }
+.pd-status { color: #8ea0c2; overflow: hidden; text-overflow: ellipsis; }
+.pd-black { position: absolute; inset: 0; z-index: 40; background: #000; }
+.pd-end { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(3, 6, 12, .92); backdrop-filter: blur(4px); }
+.pd-end-card { text-align: center; padding: 30px 40px; border-radius: 16px; background: #0b1324; border: 1px solid #1c2b48; box-shadow: 0 24px 70px rgba(0, 0, 0, .5); }
+.pd-end-title { font-size: 24px; font-weight: 800; letter-spacing: 1px; }
+.pd-end-sub { color: var(--pd-dim); font-size: 13px; margin: 10px 0 20px; }
+.pd-splash { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #05080f; color: #a9bada; font-size: 14px; padding: 24px; text-align: center; }
+.pd-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #1a2944; border-top-color: #42d7c9; animation: pdspin .9s linear infinite; }
+@keyframes pdspin { to { transform: rotate(360deg); } }
+@media (max-width: 760px) {
+  .pd-sub, .pd-foot { display: none; }
+  .pd-top { padding: 8px 10px; gap: 8px; }
+  .pd-mark { display: none; }
+  .pd-title { max-width: 30vw; font-size: 13px; }
+  .pd-btn { padding: 6px 9px; font-size: 12px; }
+  .pd-counter { min-width: 52px; font-size: 12px; }
+}
+@media print {
+  .pd-top, .pd-foot, .pd-progress { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="pd-app" id="pdApp">
+  <header class="pd-top">
+    <div class="pd-brand">
+      <span class="pd-mark">PD</span>
+      <div class="pd-titles">
+        <div class="pd-title" id="pdTitle">月桂计划 · 内部发布会</div>
+        <div class="pd-sub">PresenterDeck 单文件预览 · 离线可播</div>
+      </div>
+    </div>
+    <div class="pd-actions">
+      <button class="pd-btn" id="pdPrev" type="button" title="上一页（← / PageUp）">◀ 上一页</button>
+      <span class="pd-counter" id="pdCounter">– / –</span>
+      <button class="pd-btn pd-primary" id="pdNext" type="button" title="下一页（→ / 空格 / PageDown）">下一页 ▶</button>
+      <button class="pd-btn pd-ghost" id="pdFull" type="button" title="全屏（F）">⛶ 全屏</button>
+    </div>
+  </header>
+  <div class="pd-progress"><i id="pdBar"></i></div>
+  <main class="pd-stage" id="stage">
+    <div class="pd-black" id="pdBlack" hidden></div>
+    <div class="pd-end" id="pdEnd" hidden>
+      <div class="pd-end-card">
+        <div class="pd-end-title">放映结束</div>
+        <div class="pd-end-sub">已到最后一页 · 按 ← 返回，或重新播放</div>
+        <button class="pd-btn pd-primary" id="pdRestart" type="button">重新播放</button>
+      </div>
+    </div>
+    <div class="pd-splash" id="pdSplash">
+      <div class="pd-spinner"></div>
+      <div id="pdSplashText">正在解包资源…</div>
+    </div>
+  </main>
+  <footer class="pd-foot">
+    <span>← → / 空格 翻页 · F 全屏 · B 黑屏 · Home / End 首尾页</span>
+    <span class="pd-status" id="pdStatus"></span>
+  </footer>
+</div>
+<script type="application/json" id="pd-payload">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</script>
+<script>
+window.__PD_SHARED_SOURCES__={"hitRules":"/* PresenterDeck click rules — shared by the slide kit and the presenter preview.\n *\n * A trusted click on empty space (or plain text / decorative shapes) advances the show.\n * A click only belongs to the page when it lands on something genuinely interactive:\n *   - form controls, links, buttons, ARIA widgets, anything marked [data-action] / [data-pd-click]\n *   - anything inside [data-pd-interactive] or [data-pd-no-advance]\n *   - media with native controls, anything draggable\n *   - elements whose CSS cursor says pointer / grab / move / resize / zoom\n *     (a three.js canvas or a drawing canvas declares itself this way; a decorative\n *      snow/background canvas on an `\"interactive\": true` slide stays \"blank\")\n * `\u003chtml data-pd-interactive=\"true\"\u003e` opts the whole page out of click-to-advance (legacy escape hatch).\n */\n(function (root, factory) {\n  const api = factory();\n  if (typeof module === 'object' \u0026\u0026 module.exports) module.exports = api;\n  if (root) root.PDHitRules = api;\n})(typeof globalThis !== 'undefined' ? globalThis : this, function () {\n  'use strict';\n  const CONTROL_SELECTOR = 'a,button,input,select,textarea,label,summary,[contenteditable=\"true\"],[role=\"button\"],[role=\"slider\"],[role=\"tab\"],[role=\"checkbox\"],[role=\"switch\"],[role=\"link\"],[role=\"menuitem\"],[role=\"option\"],[data-action],[data-pd-click],[data-pd-no-advance],[data-pd-interactive],[draggable=\"true\"]';\n  const SURFACE_SELECTOR = 'canvas,svg,video,[draggable=\"true\"]';\n  const CURSOR_RE = /^(pointer|grab|grabbing|move|resize|zoom-in|zoom-out|col-resize|row-resize|nesw-resize|nwse-resize|ew-resize|ns-resize|all-scroll|copy)$/i;\n\n  function closest(el, selector) {\n    try { return el \u0026\u0026 el.closest ? el.closest(selector) : null; } catch (e) { return null; }\n  }\n  function cursorOf(win, el) {\n    try { return (win.getComputedStyle(el).cursor || '').trim(); } catch (e) { return ''; }\n  }\n\n  /** True when a click on `el` belongs to the page and must NOT advance the show. */\n  function isInteractiveTarget(doc, win, el, slideInteractive) {\n    if (!el || el.nodeType !== 1) return false;\n    if (closest(el, CONTROL_SELECTOR)) return true;\n    const surface = closest(el, SURFACE_SELECTOR);\n    if (surface) {\n      const tag = String(surface.tagName || '').toLowerCase();\n      if (surface.hasAttribute \u0026\u0026 surface.hasAttribute('data-pd-interactive')) return true;\n      if ((tag === 'video' || tag === 'audio') \u0026\u0026 surface.hasAttribute \u0026\u0026 surface.hasAttribute('controls')) return true;\n      if (CURSOR_RE.test(cursorOf(win, surface))) return true;\n    }\n    if (CURSOR_RE.test(cursorOf(win, el))) return true;\n    return false;\n  }\n\n  /** Legacy whole-page opt-out: \u003chtml data-pd-interactive=\"true\"\u003e */\n  function pageOptedOut(doc) {\n    const root = doc \u0026\u0026 doc.documentElement;\n    return !!(root \u0026\u0026 root.dataset \u0026\u0026 root.dataset.pdInteractive === 'true');\n  }\n\n  /**\n   * Decide whether a click event should advance. Returns true/false.\n   * `slideInteractive` is the manifest flag of the current slide.\n   */\n  function clickShouldAdvance(doc, win, event, slideInteractive) {\n    if (!event) return false;\n    if (event.isTrusted === false) return false;\n    if (event.defaultPrevented) return false;\n    if (typeof event.button === 'number' \u0026\u0026 event.button !== 0) return false;\n    if (pageOptedOut(doc)) return false;\n    try { if (win.getSelection \u0026\u0026 String(win.getSelection())) return false; } catch (e) { }\n    const el = event.target \u0026\u0026 event.target.nodeType === 1 ? event.target : null;\n    if (isInteractiveTarget(doc, win, el, slideInteractive)) return false;\n    return true;\n  }\n\n  return { CONTROL_SELECTOR, SURFACE_SELECTOR, CURSOR_RE, isInteractiveTarget, pageOptedOut, clickShouldAdvance };\n});\n","deckKit":"/* Shared pointer operations for presenter, audience and deck pages. */\n(function (root) {\n  'use strict';\n  function hit(doc, win, x, y) { return doc.elementFromPoint(x * win.innerWidth, y * win.innerHeight); }\n  function setRange(el, win, x) {\n    if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return false;\n    const bounds = el.getBoundingClientRect();\n    const min = Number(el.min || 0), max = Number(el.max || 100), step = Number(el.step || 1);\n    let value = min + (x * win.innerWidth - bounds.left) / Math.max(1, bounds.width) * (max - min);\n    if (step \u003e 0) value = min + Math.round((value - min) / step) * step;\n    value = Math.max(min, Math.min(max, value));\n    if (el.value !== String(value)) {\n      el.value = String(value);\n      el.dispatchEvent(new win.Event('input', { bubbles: true }));\n      el.dispatchEvent(new win.Event('change', { bubbles: true }));\n    }\n    return true;\n  }\n  function pointer(el, type, win, x, y, buttons) {\n    if (!el) return;\n    el.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, composed: true,\n      clientX: x * win.innerWidth, clientY: y * win.innerHeight,\n      pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons, pressure: buttons ? 0.5 : 0 }));\n  }\n  function apply(doc, win, message) {\n    if (!message || !Number.isFinite(message.x) || !Number.isFinite(message.y)) return;\n    const { x, y } = message;\n    const el = hit(doc, win, x, y);\n    if (message.type === 'pd:click') {\n      if (el \u0026\u0026 el !== doc.body \u0026\u0026 el !== doc.documentElement) el.click();\n    } else if (message.type === 'pd:drag' \u0026\u0026 !setRange(el, win, x)) {\n      const type = message.phase === 'start' ? 'pointerdown' : message.phase === 'end' ? 'pointerup' : 'pointermove';\n      pointer(el, type, win, x, y, type === 'pointerup' ? 0 : 1);\n    }\n  }\n  root.PDInteraction = { hit, setRange, pointer, apply };\n})(typeof window === 'undefined' ? globalThis : window);\n\n/* PresenterDeck slide kit — include with \u003cscript src=\"/__pdeck/shared/deck-kit.js\"\u003e\u003c/script\u003e\n *\n * A slide page does not need to do anything to be paginated. The player drives\n * it through postMessage. Optional helpers:\n *   Deck.steps      number of in-page steps (or \u003cmeta name=\"deck-steps\" content=\"3\"\u003e)\n *   Deck.onStep(fn) fn(step) is called whenever the step changes\n *   Deck.next()/prev()/go(index) ask the player to navigate (for buttons/links)\n *   Deck.isEmbedded true when running inside the player (vs opened directly)\n * Default behaviour: elements with data-step=\"k\" appear when step \u003e= k.\n */\n(function () {\n  'use strict';\n  // hit-rules.js is injected right before us by the player; pages that include only deck-kit.js\n  // (older decks) pull it in synchronously while the document is still parsing.\n  if (window.parent !== window \u0026\u0026 !window.PDHitRules \u0026\u0026 document.readyState === 'loading') {\n    document.write('\u003cscript src=\"/__pdeck/shared/hit-rules.js\"\u003e\u003c\\/script\u003e');\n  }\n  const meta = document.querySelector('meta[name=\"deck-steps\"]');\n  const api = {\n    steps: meta ? parseInt(meta.getAttribute('content'), 10) || 0 : 0,\n    step: 0,\n    interactive: false,\n    isEmbedded: window.parent !== window,\n    listeners: [],\n  };\n\n  if (api.isEmbedded) {\n    const css = document.createElement('style');\n    css.textContent = '[data-step]:not([data-keep]){opacity:0;transition:opacity .25s ease} [data-step].pd-on{opacity:1}';\n    document.head.appendChild(css);\n  }\n\n  function apply(step) {\n    api.step = step;\n    document.querySelectorAll('[data-step]').forEach((el) =\u003e {\n      const k = parseInt(el.getAttribute('data-step'), 10) || 1;\n      el.classList.toggle('pd-on', step \u003e= k);\n    });\n    for (const fn of api.listeners) { try { fn(step, api.steps); } catch (e) { console.error(e); } }\n  }\n\n  api.onStep = (fn) =\u003e { api.listeners.push(fn); return () =\u003e { api.listeners = api.listeners.filter((f) =\u003e f !== fn); }; };\n  api.next = () =\u003e window.parent.postMessage({ type: 'pd:next' }, '*');\n  api.prev = () =\u003e window.parent.postMessage({ type: 'pd:prev' }, '*');\n  api.go = (index) =\u003e window.parent.postMessage({ type: 'pd:nav', index }, '*');\n\n  // Clicking empty space (or plain text / decoration) advances one step, like a clicker.\n  // Clicks on real controls / interactive surfaces belong to the page (see shared/hit-rules.js).\n  if (api.isEmbedded) {\n    document.addEventListener('click', (e) =\u003e {\n      const rules = window.PDHitRules;\n      if (rules) {\n        if (!rules.clickShouldAdvance(document, window, e, api.interactive)) return;\n      } else {\n        // minimal fallback if hit-rules.js could not be loaded\n        if (e.isTrusted === false) return;\n        const t = e.target;\n        if (t \u0026\u0026 t.closest \u0026\u0026 t.closest('a,button,input,select,textarea,label,summary,[contenteditable=\"true\"],[data-action],[data-pd-click],[data-pd-no-advance],[data-pd-interactive]')) return;\n        const root = document.documentElement;\n        if (root \u0026\u0026 root.dataset \u0026\u0026 root.dataset.pdInteractive === 'true') return;\n        if (window.getSelection \u0026\u0026 String(window.getSelection())) return;\n      }\n      window.parent.postMessage({ type: 'pd:next' }, '*');\n    }, false);\n  }\n\n  window.addEventListener('message', (e) =\u003e {\n    if (e.source !== window.parent) return;\n    const d = e.data;\n    if (!d || typeof d !== 'object') return;\n    if (d.type === 'pd:click' \u0026\u0026 window.__pdForwardClickAdvances) {\n      const el = window.PDInteraction.hit(document, window, d.x || 0, d.y || 0);\n      if (!el || el === document.body || el === document.documentElement) { api.next(); return; }\n    }\n    if (d.type === 'pd:click' || d.type === 'pd:drag') { window.PDInteraction.apply(document, window, d); return; }\n    if (d.type === 'pd:step') {\n      if (typeof d.total === 'number' \u0026\u0026 d.total \u003e 0) api.steps = d.total;\n      api.interactive = !!d.interactive;\n      apply(d.step || 0);\n    }\n  });\n\n  window.Deck = api;\n  apply(0);\n  if (api.isEmbedded) window.parent.postMessage({ type: 'pd:ready' }, '*');\n})();\n","editorMotion":"/* Opt-in effects only: ordinary/custom animated elements are left untouched. */\n(() =\u003e {\n  const style = document.createElement('style');\n  style.textContent = `\n [data-pd-effect]:not([data-pd-effect=\"none\"])[data-step]:not(.pd-on){opacity:0!important;transition:none!important}\n [data-pd-effect]:not([data-pd-effect=\"none\"]).pd-on{animation-duration:var(--pd-duration,.4s)!important;animation-delay:var(--pd-delay,0s)!important;animation-fill-mode:both!important;animation-timing-function:ease-out!important}\n [data-pd-effect=\"fade\"].pd-on{animation-name:pdEditFade!important}\n [data-pd-effect=\"left\"].pd-on{animation-name:pdEditLeft!important}\n [data-pd-effect=\"up\"].pd-on{animation-name:pdEditUp!important}\n [data-pd-effect=\"zoom\"].pd-on{animation-name:pdEditZoom!important}\n @keyframes pdEditFade{from{opacity:0}to{opacity:1}}\n @keyframes pdEditLeft{from{opacity:0;translate:-40px 0}to{opacity:1;translate:0 0}}\n @keyframes pdEditUp{from{opacity:0;translate:0 35px}to{opacity:1;translate:0 0}}\n @keyframes pdEditZoom{from{opacity:0;scale:.85}to{opacity:1;scale:1}}`;\n  document.head.append(style);\n  document.querySelectorAll('[data-pd-effect]').forEach((el) =\u003e {\n    el.style.setProperty(\n      '--pd-duration',\n      (Number(el.dataset.pdDuration) || 0) + 's'\n    );\n    el.style.setProperty('--pd-delay', (Number(el.dataset.pdDelay) || 0) + 's');\n  });\n  function apply(step) {\n    document\n      .querySelectorAll('[data-pd-effect][data-step]')\n      .forEach((el) =\u003e\n        el.classList.toggle('pd-on', step \u003e= Number(el.dataset.step))\n      );\n  }\n  window.addEventListener('message', (e) =\u003e {\n    if (e.source === parent \u0026\u0026 e.data?.type === 'pd:step')\n      apply(e.data.step || 0);\n  });\n  apply(0);\n})();\n"};
+;
+/* PresenterDeck slide transitions — shared by the main process (config) and renderers (playback).
+ *
+ * A transition belongs to the slide being entered:
+ *   deck.json  "transition": "fade"                         (deck-wide default)
+ *              "transition": { "type": "slide-left", "duration": 0.6, "easing": "ease-out" }
+ *   slides[i]  "transition": "none" | { ... }               (overrides the default for this slide)
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.PDTransitions = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const TYPES = ['none', 'fade', 'slide-left', 'slide-right', 'slide-up', 'slide-down', 'cover', 'zoom', 'flip', 'blur'];
+  const EASINGS = ['ease', 'ease-out', 'ease-in', 'ease-in-out', 'linear'];
+  // Named easings plus explicit cubic-bezier(...) curves (validated, never arbitrary CSS).
+  const EASING_RE = /^(ease|ease-out|ease-in|ease-in-out|linear|cubic-bezier\(\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+\s*\))$/;
+  function validEasing(v) {
+    return typeof v === 'string' && EASING_RE.test(v.trim());
+  }
+  const BASE = { type: 'none', duration: 0.5, easing: 'ease-out' };
+  const LABELS = {
+    none: '无（硬切）',
+    fade: '淡入淡出',
+    'slide-left': '向左推入（新页从右侧进入）',
+    'slide-right': '向右推入（新页从左侧进入）',
+    'slide-up': '向上推入（新页从下方进入）',
+    'slide-down': '向下推入（新页从上方进入）',
+    zoom: '缩放淡入',
+    flip: '3D 翻页',
+    cover: '覆盖滑入',
+    blur: '模糊溶解',
+  };
+
+  /**
+   * Normalize a deck.json transition value.
+   * value === undefined/null → inherit `fallback` (or no transition).
+   * Unknown type names become "none" (check-deck reports them separately).
+   */
+  function normalize(value, fallback) {
+    const base = fallback || BASE;
+    if (value === undefined || value === null) return { ...base };
+    let raw = value;
+    if (typeof raw === 'string') raw = { type: raw };
+    if (typeof raw !== 'object' || Array.isArray(raw)) return { ...base };
+    let type;
+    if (raw.type === undefined || raw.type === null) type = base.type;
+    else if (typeof raw.type === 'string' && TYPES.includes(raw.type.trim().toLowerCase())) type = raw.type.trim().toLowerCase();
+    else type = 'none';
+    let duration = raw.duration === undefined || raw.duration === null ? base.duration : Number(raw.duration);
+    if (!Number.isFinite(duration)) duration = base.duration;
+    duration = Math.max(0.05, Math.min(5, duration));
+    if (duration < 0.1) duration = 0.1;
+    const easing = validEasing(raw.easing) ? raw.easing.trim().replace(/\s+/g, ' ') : base.easing;
+    return { type, duration: Math.round(duration * 1000) / 1000, easing };
+  }
+
+  /** Mirror directional presets when navigating backwards. */
+  function mirror(type) {
+    return {
+      'slide-left': 'slide-right',
+      'slide-right': 'slide-left',
+      'slide-up': 'slide-down',
+      'slide-down': 'slide-up',
+    }[type] || type;
+  }
+
+  /** Return validation problems for check-deck (human readable, empty when valid). */
+  function validate(value, where) {
+    const out = [];
+    if (value === undefined) return out;
+    let raw = value;
+    if (typeof raw === 'string') raw = { type: raw };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      out.push(where + ' 应为效果名字符串，或 { type, duration, easing } 对象');
+      return out;
+    }
+    if (!TYPES.includes(raw.type)) out.push(where + '.type 不支持：' + String(raw.type) + '（可用：' + TYPES.join(' / ') + '）');
+    if (raw.duration !== undefined && (!Number.isFinite(Number(raw.duration)) || Number(raw.duration) < 0.1 || Number(raw.duration) > 3)) {
+      out.push(where + '.duration 应为 0.1–3 秒的数字');
+    }
+    if (raw.easing !== undefined && !validEasing(raw.easing)) out.push(where + '.easing 可用：' + EASINGS.join(' / ') + ' 或 cubic-bezier(x1,y1,x2,y2)');
+    return out;
+  }
+
+  /** Keyframes for the incoming/outgoing layers. `reverse` mirrors directional presets. */
+  function keyframes(type, reverse) {
+    const t = reverse ? mirror(type) : type;
+    switch (t) {
+      case 'fade':
+        return { incoming: [{ opacity: 0 }, { opacity: 1 }], outgoing: null };
+      case 'blur':
+        return {
+          incoming: [{ opacity: 0, filter: 'blur(16px)' }, { opacity: 1, filter: 'blur(0px)' }],
+          outgoing: [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(10px)' }],
+        };
+      case 'cover':
+        return { incoming: [{ transform: reverse ? 'translateX(-100%)' : 'translateX(100%)' }, { transform: 'translateX(0)' }], outgoing: null };
+      case 'slide-left':
+        return { incoming: [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], outgoing: [{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }] };
+      case 'slide-right':
+        return { incoming: [{ transform: 'translateX(-100%)' }, { transform: 'translateX(0)' }], outgoing: [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }] };
+      case 'slide-up':
+        return { incoming: [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], outgoing: [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }] };
+      case 'slide-down':
+        return { incoming: [{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], outgoing: [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }] };
+      case 'zoom':
+        return { incoming: [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], outgoing: null };
+      case 'flip': {
+        const sign = reverse ? -1 : 1;
+        return {
+          incoming: [{ transform: `perspective(1600px) rotateY(${90 * sign}deg)`, opacity: 0.35 }, { transform: 'perspective(1600px) rotateY(0deg)', opacity: 1 }],
+          outgoing: [{ transform: 'perspective(1600px) rotateY(0deg)', opacity: 1 }, { transform: `perspective(1600px) rotateY(${-90 * sign}deg)`, opacity: 0.35 }],
+        };
+      }
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Animate `incoming` over `outgoing` (both absolutely positioned layers).
+   * Works with the Web Animations API; when it is unavailable the returned
+   * controller resolves immediately so callers just swap.
+   * Returns { done: Promise, cancel() }.
+   */
+  function play({ incoming, outgoing, type, duration, easing, reverse }) {
+    const frames = keyframes(type, reverse);
+    const ms = Math.max(0, Math.round(Number(duration) * 1000));
+    let finish;
+    const done = new Promise((resolve) => { finish = resolve; });
+    if (!frames || ms < 20 || !incoming || typeof incoming.animate !== 'function') return { done: Promise.resolve(), cancel() { } };
+    const timing = { duration: ms, easing: easing || 'ease-out', fill: 'both' };
+    const aIn = incoming.animate(frames.incoming, timing);
+    let aOut = null;
+    if (frames.outgoing && outgoing && typeof outgoing.animate === 'function') {
+      aOut = outgoing.animate(frames.outgoing, { ...timing, easing: easing || 'ease-in-out' });
+    }
+    const safety = setTimeout(() => finish(), ms + 250);
+    Promise.allSettled([aIn.finished, aOut ? aOut.finished : Promise.resolve()]).then(() => {
+      clearTimeout(safety);
+      finish();
+    });
+    let cancelled = false;
+    return {
+      done,
+      cancel() {
+        if (cancelled) return;
+        cancelled = true;
+        clearTimeout(safety);
+        try { aIn.cancel(); } catch { }
+        try { if (aOut) aOut.cancel(); } catch { }
+        finish();
+      },
+    };
+  }
+
+  return { TYPES, EASINGS, BASE, LABELS, validEasing, normalize, mirror, validate, keyframes, play };
+});
+
+;
+/* PresenterDeck single-file runtime — decodes the embedded payload and plays it offline. */
+(function () {
+  'use strict';
+
+  const S = window.__PD_SHARED_SOURCES__ || {};
+  const $ = (id) => document.getElementById(id);
+  const CLOSE = '<' + '/script>';
+  const MIME = {
+    '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.bmp': 'image/bmp',
+    '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf',
+    '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
+    '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8',
+  };
+
+  let deck = null;
+  let files = {};
+  const rawUrls = new Map();
+  const cssDone = new Map();
+  const cssBusy = new Set();
+  const slideDocs = new Map();
+
+  function extOf(p) {
+    const m = /\.([A-Za-z0-9]+)$/.exec(p || '');
+    return m ? '.' + m[1].toLowerCase() : '';
+  }
+  function htmlEsc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function dirname(p) { const i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
+  function normalize(p) {
+    const out = [];
+    for (const part of String(p).replace(/\\/g, '/').split('/')) {
+      if (!part || part === '.') continue;
+      if (part === '..') { if (!out.length) return null; out.pop(); }
+      else out.push(part);
+    }
+    return out.join('/');
+  }
+  function resolveRef(ref, baseRel) {
+    let r = String(ref == null ? '' : ref).trim();
+    if (!r) return null;
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(r)) return null;
+    const clean = r.split('#')[0].split('?')[0];
+    if (!clean) return null;
+    let dec = clean;
+    try { dec = decodeURIComponent(clean); } catch (e) { }
+    if (dec.startsWith('/__pdeck/')) return null;
+    if (dec.startsWith('/')) return normalize(dec.slice(1));
+    return normalize((baseRel ? dirname(baseRel) + '/' : '') + dec);
+  }
+  function refSuffix(ref) {
+    const m = /([?#][\s\S]*)$/.exec(String(ref || ''));
+    return m ? m[1] : '';
+  }
+  function textOf(rel) {
+    const f = files[rel];
+    if (!f) return null;
+    return f.encoding === 'text' ? f.data : null;
+  }
+  function bytesOf(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function mimeOf(rel) { return MIME[extOf(rel)] || 'application/octet-stream'; }
+  // A library source can contain the literal closing tag inside a comment or string
+  // (deck-kit's usage header does). Escape it so HTML parsers keep the inline script open.
+  function inlineSafeScript(js) { return String(js || '').replace(/<\/script/gi, '<\\/script'); }
+
+  /* ---------- virtual file system -> blob URLs ---------- */
+  function rewriteCssRefs(text, baseRel) {
+    let out = String(text);
+    out = out.replace(/@import\s+(?:"([^"]+)"|'([^']+)')/gi, (m, a, b) => {
+      const ref = (a != null ? a : b) || '';
+      const dep = resolveRef(ref, baseRel);
+      if (!dep || !files[dep]) return m;
+      const u = extOf(dep) === '.css' ? cssUrl(dep) : rawUrls.get(dep);
+      return u ? '@import url("' + u + '")' : m;
+    });
+    out = out.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"]*))\s*\)/gi, (m, a, b, c) => {
+      const ref = String(a != null ? a : (b != null ? b : (c || ''))).trim();
+      const dep = resolveRef(ref, baseRel);
+      if (!dep || !files[dep]) return m;
+      const u = extOf(dep) === '.css' ? cssUrl(dep) : rawUrls.get(dep);
+      return u ? 'url("' + u + '")' : m;
+    });
+    return out;
+  }
+  function cssUrl(rel) {
+    if (rawUrls.has(rel)) return rawUrls.get(rel);
+    if (cssDone.has(rel)) return cssDone.get(rel);
+    if (cssBusy.has(rel)) return '';
+    cssBusy.add(rel);
+    const text = textOf(rel) || '';
+    const url = URL.createObjectURL(new Blob([rewriteCssRefs(text, rel)], { type: 'text/css; charset=utf-8' }));
+    cssBusy.delete(rel);
+    cssDone.set(rel, url);
+    rawUrls.set(rel, url);
+    return url;
+  }
+  function buildAssetUrls() {
+    const all = Object.keys(files);
+    // 1) binary + script + svg assets first (raw blobs)
+    for (const rel of all) {
+      const ext = extOf(rel);
+      if (ext === '.css' || ext === '.html' || ext === '.htm') continue;
+      const f = files[rel];
+      let blob;
+      if (f.encoding === 'base64') blob = new Blob([bytesOf(f.data)], { type: mimeOf(rel) });
+      else blob = new Blob([f.data], { type: mimeOf(rel) });
+      rawUrls.set(rel, URL.createObjectURL(blob));
+    }
+    // 2) CSS (resolves url() and @import against the blob map)
+    for (const rel of all) if (extOf(rel) === '.css') cssUrl(rel);
+  }
+
+  function rewriteSrcset(val, baseRel, rel) {
+    return String(val).split(',').map((part) => {
+      const bits = part.trim().split(/\s+/);
+      if (!bits[0]) return part;
+      const dep = resolveRef(bits[0], baseRel);
+      if (dep && rawUrls.has(dep) && !files[dep].isSlide) {
+        bits[0] = rawUrls.get(dep) + refSuffix(bits[0]);
+        return bits.join(' ');
+      }
+      return part;
+    }).join(', ');
+  }
+
+  const KEY_FORWARD = [
+    '(function () {',
+    '  window.addEventListener("keydown", function (e) {',
+    '    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;',
+    '    var t = e.target;',
+    '    if (t && t.closest && t.closest("input,textarea,select,[contenteditable=true]")) return;',
+    '    var k = e.key;',
+    '    var allowed = ["ArrowRight","ArrowDown","ArrowLeft","ArrowUp","PageDown","PageUp"," ","Spacebar","Enter","Home","End","f","F","b","B"];',
+    '    if (allowed.indexOf(k) < 0) return;',
+    '    if ((k === " " || k === "Spacebar" || k === "Enter") && t && t.closest && t.closest("a,button,[role=button],[data-action],[data-pd-click]")) return;',
+    '    window.parent.postMessage({ type: "pd:key", key: k, code: e.code }, "*");',
+    '  }, false);',
+    '})();',
+  ].join('\n');
+
+  function rewriteSlideHtml(html, rel) {
+    let hasKit = false;
+    let hasMotion = false;
+    const hitRules = inlineSafeScript(S.hitRules);
+    const deckKit = inlineSafeScript(S.deckKit);
+    const editorMotion = inlineSafeScript(S.editorMotion);
+    const combinedKit = hitRules + '\n' + deckKit;
+    // Replace app-injected kit references in place so following inline scripts can still use Deck.
+    let src = String(html).replace(/<script\b[^>]*>\s*<\/script>/gi, (tag) => {
+      const m = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+      if (!m) return tag;
+      const ref = (m[1] != null ? m[1] : m[2]) || '';
+      const clean = ref.split('?')[0].split('#')[0].replace(/\\/g, '/');
+      const low = clean.toLowerCase();
+      if (low.endsWith('/deck-kit.js') || low === 'deck-kit.js') {
+        hasKit = true;
+        return '<script>' + combinedKit + CLOSE;
+      }
+      if (low.endsWith('/hit-rules.js') || low === 'hit-rules.js') return '<script>' + hitRules + CLOSE;
+      if (low.endsWith('/editor-motion.js') || low === 'editor-motion.js') return '<script>' + editorMotion + CLOSE;
+      // Ordinary local scripts become blob URLs too (they are protected from the generic
+      // markup pass below, so rewrite their src here while we can still see the tag).
+      const dep = resolveRef(ref, rel);
+      if (dep && rawUrls.has(dep)) {
+        return tag.replace(/\bsrc\s*=\s*(?:"[^"]*"|'[^']*')/i, 'src="' + rawUrls.get(dep) + refSuffix(ref) + '"');
+      }
+      return tag;
+    });
+
+    // Protect all scripts from markup rewriting.
+    const scripts = [];
+    src = src.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (block) => {
+      const key = '\u0000PDS' + scripts.length + '\u0000';
+      scripts.push(block);
+      return key;
+    });
+
+    // <style> blocks
+    src = src.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, b, c) => a + rewriteCssRefs(b, rel) + c);
+    // inline style attributes
+    src = src.replace(/\bstyle\s*=\s*("([^"]*)"|'([^']*)')/gi, (m, q, dq, sq) => {
+      const v = dq != null ? dq : sq;
+      if (!/url\s*\(|@import/i.test(v)) return m;
+      return 'style=' + JSON.stringify(rewriteCssRefs(v, rel));
+    });
+    // URL attributes
+    src = src.replace(/\b(src|href|poster|data-src|data-background|data-background-image|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi, (m, attr, dq, sq, uq) => {
+      const ref = dq != null ? dq : (sq != null ? sq : uq);
+      const dep = resolveRef(ref, rel);
+      if (!dep || !rawUrls.has(dep)) return m;
+      if (files[dep] && files[dep].isSlide) return m;
+      return attr + '="' + rawUrls.get(dep) + refSuffix(ref) + '"';
+    });
+    // srcset
+    src = src.replace(/\bsrcset\s*=\s*("([^"]*)"|'([^']*)')/gi, (m, q, dq, sq) => {
+      const v = dq != null ? dq : sq;
+      return 'srcset=' + JSON.stringify(rewriteSrcset(v, rel, rel));
+    });
+    // restore scripts
+    for (let i = 0; i < scripts.length; i++) src = src.split('\u0000PDS' + i + '\u0000').join(scripts[i]);
+
+    if (!hasKit) src += '\n<script>' + combinedKit + CLOSE + '\n';
+    if (!hasMotion && /data-pd-effect\s*=/.test(html)) src += '\n<script>' + editorMotion + CLOSE + '\n';
+    src += '\n<script>' + KEY_FORWARD + CLOSE + '\n';
+    return src;
+  }
+
+  function prepareSlides() {
+    for (const s of deck.slides || []) {
+      if (!s || !s.rel) continue;
+      const text = textOf(s.rel);
+      if (text == null) continue;
+      slideDocs.set(s.rel, rewriteSlideHtml(text, s.rel));
+    }
+  }
+
+  /* ---------- payload ---------- */
+  async function decodePayload(b64) {
+    const bytes = bytesOf(String(b64 || '').replace(/\s+/g, ''));
+    if (typeof DecompressionStream === 'undefined') {
+      throw new Error('当前浏览器不支持 DecompressionStream（gzip）；请使用新版 Chrome / Edge / Firefox / Safari 打开。');
+    }
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(stream).text());
+  }
+
+  /* ---------- stage & layers ---------- */
+  const stage = $('stage');
+  const layers = [];
+  let active = 0;
+  let pending = null;
+  let seqCounter = 0;
+  const state = { idx: 0, step: 0, ended: false };
+  let resolveReady;
+  const ready = new Promise((r) => { resolveReady = r; });
+
+  function makeLayer() {
+    const wrap = document.createElement('div');
+    wrap.className = 'pd-layer';
+    wrap.hidden = true;
+    const box = document.createElement('div');
+    box.className = 'pd-box';
+    const frame = document.createElement('iframe');
+    frame.className = 'pd-frame';
+    frame.setAttribute('allow', 'autoplay; fullscreen');
+    frame.setAttribute('allowfullscreen', '');
+    frame.setAttribute('scrolling', 'no');
+    frame.setAttribute('title', '幻灯片');
+    box.appendChild(frame);
+    wrap.appendChild(box);
+    stage.insertBefore(wrap, $('pdBlack'));
+    const layer = { wrap, box, frame, rel: '', loaded: false, token: 0 };
+    frame.addEventListener('load', () => onFrameLoad(layer));
+    layers.push(layer);
+    return layer;
+  }
+
+  function resetLayerStyle(wrap) {
+    wrap.style.visibility = '';
+    wrap.style.zIndex = '';
+    wrap.style.transform = '';
+    wrap.style.opacity = '';
+    wrap.style.filter = '';
+    try { wrap.getAnimations().forEach((a) => { try { a.cancel(); } catch (e) { } }); } catch (e) { }
+  }
+  function hideLayer(l) {
+    resetLayerStyle(l.wrap);
+    l.wrap.hidden = true;
+    l.wrap.classList.remove('on');
+  }
+
+  function fit() {
+    if (!deck) return;
+    const r = stage.getBoundingClientRect();
+    const dw = Number(deck.width) || 1280;
+    const dh = Number(deck.height) || 720;
+    if (!r.width || !r.height) return;
+    const s = Math.min(r.width / dw, r.height / dh);
+    const w = dw * s;
+    const h = dh * s;
+    const tx = (r.width - w) / 2;
+    const ty = (r.height - h) / 2;
+    for (const l of layers) {
+      l.box.style.width = dw + 'px';
+      l.box.style.height = dh + 'px';
+      l.box.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+    }
+  }
+  window.addEventListener('resize', fit);
+  document.addEventListener('fullscreenchange', () => setTimeout(fit, 60));
+
+  function sendStepTo(layer) {
+    if (!deck || !layer || !layer.frame.contentWindow) return;
+    const slide = deck.slides[state.idx] || {};
+    try {
+      layer.frame.contentWindow.postMessage({
+        type: 'pd:step', step: state.step || 0, total: slide.steps || 0, index: state.idx + 1, interactive: !!slide.interactive,
+      }, '*');
+    } catch (e) { }
+  }
+  function sendStep() { sendStepTo(layers[active]); }
+
+  function loadSlideInto(layer, idx) {
+    const slide = deck.slides[idx];
+    layer.rel = slide.rel;
+    layer.loaded = false;
+    layer.token += 1;
+    const doc = slideDocs.get(slide.rel);
+    if (doc == null) {
+      layer.frame.srcdoc = '<!doctype html><meta charset="utf-8"><body style="background:#000;color:#f88;font:16px sans-serif;padding:40px">缺少页面内容：' + htmlEsc(slide.rel) + '</body>';
+    } else {
+      layer.frame.srcdoc = doc;
+    }
+  }
+
+  function onFrameLoad(layer) {
+    layer.loaded = true;
+    if (resolveReady) {
+      const sp = $('pdSplash');
+      if (sp) sp.hidden = true;
+      resolveReady();
+      resolveReady = null;
+    }
+    if (pending && pending.inc === layer && pending.phase === 'loading') {
+      beginAnimation(pending);
+      return;
+    }
+    if (!pending && layer === layers[active]) {
+      sendStepTo(layer);
+      fit();
+    }
+  }
+
+  function beginAnimation(p) {
+    if (pending !== p) return;
+    p.phase = 'anim';
+    p.inc.wrap.style.visibility = '';
+    p.inc.wrap.style.zIndex = '2';
+    p.out.wrap.style.zIndex = '1';
+    p.inc.wrap.classList.add('on');
+    sendStepTo(p.inc);
+    const T = window.PDTransitions;
+    const cfg = p.cfg || { type: 'none', duration: 0.5, easing: 'ease-out' };
+    if (!T || !cfg || cfg.type === 'none') { finishPendingNow(); return; }
+    const ctl = T.play({ incoming: p.inc.wrap, outgoing: p.out.wrap, type: cfg.type, duration: cfg.duration, easing: cfg.easing, reverse: p.reverse });
+    p.ctl = ctl;
+    ctl.done.then(() => {
+      if (pending !== p) return;
+      pending = null;
+      resetLayerStyle(p.inc.wrap);
+      resetLayerStyle(p.out.wrap);
+      p.out.wrap.hidden = true;
+      p.out.wrap.classList.remove('on');
+      p.inc.wrap.hidden = false;
+      p.inc.wrap.classList.add('on');
+      active = layers.indexOf(p.inc);
+      sendStepTo(p.inc);
+      updateChrome();
+      fit();
+    });
+  }
+
+  function finishPendingNow() {
+    if (!pending) return;
+    const p = pending;
+    pending = null;
+    if (p.ctl) { try { p.ctl.cancel(); } catch (e) { } }
+    resetLayerStyle(p.inc.wrap);
+    resetLayerStyle(p.out.wrap);
+    p.out.wrap.hidden = true;
+    p.out.wrap.classList.remove('on');
+    p.out.wrap.style.zIndex = '';
+    p.inc.wrap.hidden = false;
+    p.inc.wrap.classList.add('on');
+    p.inc.wrap.style.visibility = '';
+    p.inc.wrap.style.zIndex = '';
+    active = layers.indexOf(p.inc);
+    sendStepTo(p.inc);
+    updateChrome();
+  }
+
+  function showSlide(index, reverse, animate) {
+    index = Math.max(0, Math.min(deck.slides.length - 1, index));
+    state.ended = false;
+    $('pdEnd').hidden = true;
+    const slide = deck.slides[index];
+    const T = window.PDTransitions;
+    const rawCfg = slide.transition || deck.transition;
+    const cfg = T ? T.normalize(rawCfg) : { type: 'none', duration: 0.5, easing: 'ease-out' };
+    const out = layers[active];
+    if (!animate || !out.loaded || !cfg || cfg.type === 'none') {
+      const lay = out;
+      resetLayerStyle(lay.wrap);
+      lay.wrap.hidden = false;
+      lay.wrap.classList.add('on');
+      loadSlideInto(lay, index);
+      updateChrome();
+      fit();
+      return;
+    }
+    const inc = layers[1 - layers.indexOf(out)];
+    resetLayerStyle(out.wrap);
+    resetLayerStyle(inc.wrap);
+    inc.wrap.hidden = false;
+    inc.wrap.style.visibility = 'hidden';
+    inc.wrap.style.zIndex = '2';
+    out.wrap.style.zIndex = '1';
+    const p = { seq: ++seqCounter, inc, out, cfg, reverse: !!reverse, phase: 'loading', ctl: null };
+    pending = p;
+    loadSlideInto(inc, index);
+    updateChrome();
+    fit();
+  }
+
+  /* ---------- navigation ---------- */
+  function updateChrome() {
+    const total = deck ? deck.slides.length : 0;
+    const cur = deck ? deck.slides[state.idx] : null;
+    $('pdCounter').textContent = total ? (state.idx + 1) + ' / ' + total : '– / –';
+    $('pdBar').style.width = total ? (((state.idx + 1) / total) * 100).toFixed(2) + '%' : '0%';
+    $('pdPrev').disabled = false;
+    const atEnd = state.idx >= total - 1;
+    $('pdNext').textContent = atEnd && state.step >= ((cur && cur.steps) || 0) ? '已到末页' : '下一页 ▶';
+    if (cur && cur.title) $('pdStatus').textContent = (cur.title || '') + (cur.steps ? ' · 步进 ' + state.step + '/' + cur.steps : '');
+    else $('pdStatus').textContent = '';
+    $('pdEnd').hidden = !state.ended;
+  }
+
+  function next() {
+    if (!deck) return;
+    if (pending) finishPendingNow();
+    if (state.ended) return;
+    const slide = deck.slides[state.idx];
+    const steps = (slide && slide.steps) || 0;
+    if (state.step < steps) {
+      state.step += 1;
+      sendStep();
+      updateChrome();
+      return;
+    }
+    if (state.idx < deck.slides.length - 1) {
+      state.idx += 1;
+      const ns = deck.slides[state.idx];
+      state.step = ns && ns.steps ? 1 : 0;
+      showSlide(state.idx, false, true);
+      return;
+    }
+    state.ended = true;
+    updateChrome();
+  }
+
+  function prev() {
+    if (!deck) return;
+    if (pending) finishPendingNow();
+    if (state.ended) {
+      state.ended = false;
+      $('pdEnd').hidden = true;
+      updateChrome();
+      return;
+    }
+    if (state.step > 0) {
+      state.step -= 1;
+      sendStep();
+      updateChrome();
+      return;
+    }
+    if (state.idx > 0) {
+      state.idx -= 1;
+      const ps = deck.slides[state.idx];
+      state.step = ps && ps.steps ? ps.steps : 0;
+      showSlide(state.idx, true, true);
+      return;
+    }
+    updateChrome();
+  }
+
+  function goTo(index1) {
+    if (!deck) return;
+    if (pending) finishPendingNow();
+    const idx = Math.max(0, Math.min(deck.slides.length - 1, (Number(index1) || 1) - 1));
+    const reverse = idx < state.idx;
+    state.idx = idx;
+    state.step = deck.slides[idx].steps ? 1 : 0;
+    state.ended = false;
+    showSlide(idx, reverse, true);
+  }
+
+  function restart() {
+    if (!deck) return;
+    if (pending) finishPendingNow();
+    state.ended = false;
+    $('pdEnd').hidden = true;
+    state.idx = 0;
+    state.step = deck.slides[0].steps ? 1 : 0;
+    showSlide(0, true, false);
+  }
+
+  function toggleBlack() {
+    const b = $('pdBlack');
+    b.hidden = !b.hidden;
+  }
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { });
+  }
+
+  function onKey(key) {
+    if (!deck) return;
+    if (key === 'ArrowRight' || key === 'PageDown' || key === ' ' || key === 'Spacebar') next();
+    else if (key === 'ArrowLeft' || key === 'PageUp') prev();
+    else if (key === 'Home') goTo(1);
+    else if (key === 'End') {
+      if (pending) finishPendingNow();
+      state.idx = deck.slides.length - 1;
+      state.step = deck.slides[state.idx].steps ? 1 : 0;
+      showSlide(state.idx, false, false);
+    }
+    else if (key === 'f' || key === 'F') toggleFullscreen();
+    else if (key === 'b' || key === 'B') toggleBlack();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.defaultPrevented) return;
+    if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Spacebar', 'Enter', 'Home', 'End', 'f', 'F', 'b', 'B'].indexOf(e.key) < 0) return;
+    e.preventDefault();
+    onKey(e.key);
+  });
+
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'pd:key') { onKey(String(d.key || '')); return; }
+    if (d.type === 'pd:next') { next(); return; }
+    if (d.type === 'pd:prev') { prev(); return; }
+    if (d.type === 'pd:nav' && Number.isFinite(d.index)) { goTo(d.index); return; }
+    if (d.type === 'pd:ready') {
+      const layer = layers.find((l) => l.frame.contentWindow === e.source);
+      if (layer) sendStepTo(layer);
+    }
+  });
+
+  /* ---------- boot ---------- */
+  async function boot() {
+    const payload = $('pd-payload').textContent || '';
+    $('pdTitle').textContent = document.title;
+    let bundle;
+    try {
+      bundle = await decodePayload(payload);
+      if (!bundle || bundle.format !== 'presenterdeck-single' || !bundle.deck) throw new Error('载荷格式不正确');
+      deck = bundle.deck;
+      files = bundle.files || {};
+      if (!deck.slides || !deck.slides.length) throw new Error('没有任何幻灯片');
+      document.title = deck.title || document.title;
+      $('pdTitle').textContent = deck.title || 'PresenterDeck';
+    } catch (err) {
+      const text = $('pdSplashText');
+      text.textContent = '无法打开这个单文件演示：' + (err && err.message ? err.message : String(err));
+      const sp = document.querySelector('.pd-spinner');
+      if (sp) sp.style.display = 'none';
+      throw err;
+    }
+    buildAssetUrls();
+    prepareSlides();
+    makeLayer();
+    makeLayer();
+    fit();
+    state.idx = 0;
+    state.step = deck.slides[0].steps ? 1 : 0;
+    const lay = layers[0];
+    resetLayerStyle(lay.wrap);
+    lay.wrap.hidden = false;
+    lay.wrap.classList.add('on');
+    loadSlideInto(lay, 0);
+    updateChrome();
+  }
+
+  // buttons
+  document.addEventListener('DOMContentLoaded', () => {
+    $('pdPrev').addEventListener('click', prev);
+    $('pdNext').addEventListener('click', next);
+    $('pdFull').addEventListener('click', toggleFullscreen);
+    $('pdRestart').addEventListener('click', restart);
+    $('pdBlack').addEventListener('click', toggleBlack);
+    boot().catch((err) => { console.error(err); });
+  });
+
+  window.PDViewer = {
+    ready,
+    next,
+    prev,
+    goTo,
+    restart,
+    state: () => ({ index: state.idx + 1, step: state.step, total: deck ? deck.slides.length : 0, ended: state.ended, animating: !!pending, title: deck ? deck.title : '' }),
+    info: () => ({ format: 'presenterdeck-single', title: deck ? deck.title : '', width: deck ? deck.width : 0, height: deck ? deck.height : 0, files: Object.keys(files).length }),
+  };
+})();
+
+</script>
+</body>
+</html>

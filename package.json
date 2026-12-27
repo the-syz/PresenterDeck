@@ -1,7 +1,7 @@
 {
   "name": "presenterdeck",
-  "version": "0.3.4",
-  "description": "Windows desktop presenter: HTML slide decks with dual-screen presenter view, PDF fallback, links, timer, thumbnails; optional experimental PowerPoint/WPS COM integration",
+  "version": "0.3.5",
+  "description": "Windows desktop presenter for self-contained HTML/animated slide decks and editable deck.json projects: audience screen, dual-screen presenter view, transitions, live reload, built-in editor, PDF fallback; optional experimental PowerPoint/WPS integration",
   "main": "src/main/main.js",
   "author": "Presenterdeck",
   "license": "MIT",
@@ -10,6 +10,8 @@
     "dev": "electron . --dev",
     "test": "node --test test/*.test.js && node test/layout-modes.js",
     "check:deck": "node tools/check-deck.js",
+    "examples:build": "node tools/build-examples.js",
+    "examples:check": "node tools/build-examples.js --check",
     "test:app": "node tools/run-app-test.js",
     "test:packaged": "node tools/run-app-test.js --packaged",
     "build:dir": "electron-builder --dir --win --x64",

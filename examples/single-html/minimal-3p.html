@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="generator" content="PresenterDeck Single-File" />
+<meta name="pd-format" content="presenterdeck-single/1" />
+<title>最小可用演示</title>
+<style>:root { color-scheme: dark; --pd-bg: #070b14; --pd-panel: #0d1424; --pd-line: #1e2a44; --pd-text: #e8eefc; --pd-dim: #8ea0c2; --pd-accent: #4f8cff; --pd-accent2: #35d0c0; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--pd-bg); color: var(--pd-text); overflow: hidden; font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+.pd-app { height: 100%; display: flex; flex-direction: column; }
+.pd-top { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 18px; background: linear-gradient(180deg, #0d1527, #0a1120); border-bottom: 1px solid var(--pd-line); }
+.pd-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pd-mark { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; letter-spacing: .5px; color: #041018; background: linear-gradient(135deg, #39e0d0, #4f8cff); }
+.pd-titles { min-width: 0; }
+.pd-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52vw; }
+.pd-sub { font-size: 11px; color: var(--pd-dim); margin-top: 2px; letter-spacing: .2px; }
+.pd-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.pd-btn { appearance: none; border: 1px solid var(--pd-line); background: #131d33; color: var(--pd-text); font: inherit; font-size: 13px; padding: 7px 13px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: background .15s ease, border-color .15s ease, transform .1s ease; }
+.pd-btn:hover { background: #1a2743; border-color: #2c4069; }
+.pd-btn:active { transform: translateY(1px); }
+.pd-btn:disabled { opacity: .4; cursor: default; }
+.pd-primary { background: linear-gradient(180deg, #3f86ff, #2c6cf0); border-color: #4b8cff; font-weight: 700; }
+.pd-primary:hover { background: linear-gradient(180deg, #4f92ff, #3576f7); border-color: #66a0ff; }
+.pd-ghost { background: transparent; }
+.pd-counter { min-width: 66px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: #c9d8f5; padding: 6px 8px; border-radius: 8px; background: #0b1324; border: 1px solid #17233b; }
+.pd-progress { flex: 0 0 3px; height: 3px; background: #101a2e; }
+.pd-progress > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #35d0c0, #4f8cff); transition: width .25s ease; }
+.pd-stage { position: relative; flex: 1 1 auto; min-height: 0; background: #03060c; overflow: hidden; }
+.pd-layer { position: absolute; inset: 0; z-index: 1; will-change: transform, opacity, filter; pointer-events: auto; }
+.pd-layer[hidden] { display: none !important; }
+.pd-box { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #000; overflow: hidden; box-shadow: 0 0 0 1px rgba(120, 160, 255, .08); }
+.pd-frame { display: block; width: 100%; height: 100%; border: 0; background: #000; }
+.pd-foot { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 18px; font-size: 11px; color: #7084a6; background: #080d18; border-top: 1px solid #131d31; white-space: nowrap; overflow: hidden; }
+.pd-status { color: #8ea0c2; overflow: hidden; text-overflow: ellipsis; }
+.pd-black { position: absolute; inset: 0; z-index: 40; background: #000; }
+.pd-end { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(3, 6, 12, .92); backdrop-filter: blur(4px); }
+.pd-end-card { text-align: center; padding: 30px 40px; border-radius: 16px; background: #0b1324; border: 1px solid #1c2b48; box-shadow: 0 24px 70px rgba(0, 0, 0, .5); }
+.pd-end-title { font-size: 24px; font-weight: 800; letter-spacing: 1px; }
+.pd-end-sub { color: var(--pd-dim); font-size: 13px; margin: 10px 0 20px; }
+.pd-splash { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #05080f; color: #a9bada; font-size: 14px; padding: 24px; text-align: center; }
+.pd-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #1a2944; border-top-color: #42d7c9; animation: pdspin .9s linear infinite; }
+@keyframes pdspin { to { transform: rotate(360deg); } }
+@media (max-width: 760px) {
+  .pd-sub, .pd-foot { display: none; }
+  .pd-top { padding: 8px 10px; gap: 8px; }
+  .pd-mark { display: none; }
+  .pd-title { max-width: 30vw; font-size: 13px; }
+  .pd-btn { padding: 6px 9px; font-size: 12px; }
+  .pd-counter { min-width: 52px; font-size: 12px; }
+}
+@media print {
+  .pd-top, .pd-foot, .pd-progress { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="pd-app" id="pdApp">
+  <header class="pd-top">
+    <div class="pd-brand">
+      <span class="pd-mark">PD</span>
+      <div class="pd-titles">
+        <div class="pd-title" id="pdTitle">最小可用演示</div>
+        <div class="pd-sub">PresenterDeck 单文件预览 · 离线可播</div>
+      </div>
+    </div>
+    <div class="pd-actions">
+      <button class="pd-btn" id="pdPrev" type="button" title="上一页（← / PageUp）">◀ 上一页</button>
+      <span class="pd-counter" id="pdCounter">– / –</span>
+      <button class="pd-btn pd-primary" id="pdNext" type="button" title="下一页（→ / 空格 / PageDown）">下一页 ▶</button>
+      <button class="pd-btn pd-ghost" id="pdFull" type="button" title="全屏（F）">⛶ 全屏</button>
+    </div>
+  </header>
+  <div class="pd-progress"><i id="pdBar"></i></div>
+  <main class="pd-stage" id="stage">
+    <div class="pd-black" id="pdBlack" hidden></div>
+    <div class="pd-end" id="pdEnd" hidden>
+      <div class="pd-end-card">
+        <div class="pd-end-title">放映结束</div>
+        <div class="pd-end-sub">已到最后一页 · 按 ← 返回，或重新播放</div>
+        <button class="pd-btn pd-primary" id="pdRestart" type="button">重新播放</button>
+      </div>
+    </div>
+    <div class="pd-splash" id="pdSplash">
+      <div class="pd-spinner"></div>
+      <div id="pdSplashText">正在解包资源…</div>
+    </div>
+  </main>
+  <footer class="pd-foot">
+    <span>← → / 空格 翻页 · F 全屏 · B 黑屏 · Home / End 首尾页</span>
+    <span class="pd-status" id="pdStatus"></span>
+  </footer>
+</div>
+<script type="application/json" id="pd-payload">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</script>
+<script>
+window.__PD_SHARED_SOURCES__={"hitRules":"/* PresenterDeck click rules — shared by the slide kit and the presenter preview.\n *\n * A trusted click on empty space (or plain text / decorative shapes) advances the show.\n * A click only belongs to the page when it lands on something genuinely interactive:\n *   - form controls, links, buttons, ARIA widgets, anything marked [data-action] / [data-pd-click]\n *   - anything inside [data-pd-interactive] or [data-pd-no-advance]\n *   - media with native controls, anything draggable\n *   - elements whose CSS cursor says pointer / grab / move / resize / zoom\n *     (a three.js canvas or a drawing canvas declares itself this way; a decorative\n *      snow/background canvas on an `\"interactive\": true` slide stays \"blank\")\n * `\u003chtml data-pd-interactive=\"true\"\u003e` opts the whole page out of click-to-advance (legacy escape hatch).\n */\n(function (root, factory) {\n  const api = factory();\n  if (typeof module === 'object' \u0026\u0026 module.exports) module.exports = api;\n  if (root) root.PDHitRules = api;\n})(typeof globalThis !== 'undefined' ? globalThis : this, function () {\n  'use strict';\n  const CONTROL_SELECTOR = 'a,button,input,select,textarea,label,summary,[contenteditable=\"true\"],[role=\"button\"],[role=\"slider\"],[role=\"tab\"],[role=\"checkbox\"],[role=\"switch\"],[role=\"link\"],[role=\"menuitem\"],[role=\"option\"],[data-action],[data-pd-click],[data-pd-no-advance],[data-pd-interactive],[draggable=\"true\"]';\n  const SURFACE_SELECTOR = 'canvas,svg,video,[draggable=\"true\"]';\n  const CURSOR_RE = /^(pointer|grab|grabbing|move|resize|zoom-in|zoom-out|col-resize|row-resize|nesw-resize|nwse-resize|ew-resize|ns-resize|all-scroll|copy)$/i;\n\n  function closest(el, selector) {\n    try { return el \u0026\u0026 el.closest ? el.closest(selector) : null; } catch (e) { return null; }\n  }\n  function cursorOf(win, el) {\n    try { return (win.getComputedStyle(el).cursor || '').trim(); } catch (e) { return ''; }\n  }\n\n  /** True when a click on `el` belongs to the page and must NOT advance the show. */\n  function isInteractiveTarget(doc, win, el, slideInteractive) {\n    if (!el || el.nodeType !== 1) return false;\n    if (closest(el, CONTROL_SELECTOR)) return true;\n    const surface = closest(el, SURFACE_SELECTOR);\n    if (surface) {\n      const tag = String(surface.tagName || '').toLowerCase();\n      if (surface.hasAttribute \u0026\u0026 surface.hasAttribute('data-pd-interactive')) return true;\n      if ((tag === 'video' || tag === 'audio') \u0026\u0026 surface.hasAttribute \u0026\u0026 surface.hasAttribute('controls')) return true;\n      if (CURSOR_RE.test(cursorOf(win, surface))) return true;\n    }\n    if (CURSOR_RE.test(cursorOf(win, el))) return true;\n    return false;\n  }\n\n  /** Legacy whole-page opt-out: \u003chtml data-pd-interactive=\"true\"\u003e */\n  function pageOptedOut(doc) {\n    const root = doc \u0026\u0026 doc.documentElement;\n    return !!(root \u0026\u0026 root.dataset \u0026\u0026 root.dataset.pdInteractive === 'true');\n  }\n\n  /**\n   * Decide whether a click event should advance. Returns true/false.\n   * `slideInteractive` is the manifest flag of the current slide.\n   */\n  function clickShouldAdvance(doc, win, event, slideInteractive) {\n    if (!event) return false;\n    if (event.isTrusted === false) return false;\n    if (event.defaultPrevented) return false;\n    if (typeof event.button === 'number' \u0026\u0026 event.button !== 0) return false;\n    if (pageOptedOut(doc)) return false;\n    try { if (win.getSelection \u0026\u0026 String(win.getSelection())) return false; } catch (e) { }\n    const el = event.target \u0026\u0026 event.target.nodeType === 1 ? event.target : null;\n    if (isInteractiveTarget(doc, win, el, slideInteractive)) return false;\n    return true;\n  }\n\n  return { CONTROL_SELECTOR, SURFACE_SELECTOR, CURSOR_RE, isInteractiveTarget, pageOptedOut, clickShouldAdvance };\n});\n","deckKit":"/* Shared pointer operations for presenter, audience and deck pages. */\n(function (root) {\n  'use strict';\n  function hit(doc, win, x, y) { return doc.elementFromPoint(x * win.innerWidth, y * win.innerHeight); }\n  function setRange(el, win, x) {\n    if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return false;\n    const bounds = el.getBoundingClientRect();\n    const min = Number(el.min || 0), max = Number(el.max || 100), step = Number(el.step || 1);\n    let value = min + (x * win.innerWidth - bounds.left) / Math.max(1, bounds.width) * (max - min);\n    if (step \u003e 0) value = min + Math.round((value - min) / step) * step;\n    value = Math.max(min, Math.min(max, value));\n    if (el.value !== String(value)) {\n      el.value = String(value);\n      el.dispatchEvent(new win.Event('input', { bubbles: true }));\n      el.dispatchEvent(new win.Event('change', { bubbles: true }));\n    }\n    return true;\n  }\n  function pointer(el, type, win, x, y, buttons) {\n    if (!el) return;\n    el.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, composed: true,\n      clientX: x * win.innerWidth, clientY: y * win.innerHeight,\n      pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons, pressure: buttons ? 0.5 : 0 }));\n  }\n  function apply(doc, win, message) {\n    if (!message || !Number.isFinite(message.x) || !Number.isFinite(message.y)) return;\n    const { x, y } = message;\n    const el = hit(doc, win, x, y);\n    if (message.type === 'pd:click') {\n      if (el \u0026\u0026 el !== doc.body \u0026\u0026 el !== doc.documentElement) el.click();\n    } else if (message.type === 'pd:drag' \u0026\u0026 !setRange(el, win, x)) {\n      const type = message.phase === 'start' ? 'pointerdown' : message.phase === 'end' ? 'pointerup' : 'pointermove';\n      pointer(el, type, win, x, y, type === 'pointerup' ? 0 : 1);\n    }\n  }\n  root.PDInteraction = { hit, setRange, pointer, apply };\n})(typeof window === 'undefined' ? globalThis : window);\n\n/* PresenterDeck slide kit — include with \u003cscript src=\"/__pdeck/shared/deck-kit.js\"\u003e\u003c/script\u003e\n *\n * A slide page does not need to do anything to be paginated. The player drives\n * it through postMessage. Optional helpers:\n *   Deck.steps      number of in-page steps (or \u003cmeta name=\"deck-steps\" content=\"3\"\u003e)\n *   Deck.onStep(fn) fn(step) is called whenever the step changes\n *   Deck.next()/prev()/go(index) ask the player to navigate (for buttons/links)\n *   Deck.isEmbedded true when running inside the player (vs opened directly)\n * Default behaviour: elements with data-step=\"k\" appear when step \u003e= k.\n */\n(function () {\n  'use strict';\n  // hit-rules.js is injected right before us by the player; pages that include only deck-kit.js\n  // (older decks) pull it in synchronously while the document is still parsing.\n  if (window.parent !== window \u0026\u0026 !window.PDHitRules \u0026\u0026 document.readyState === 'loading') {\n    document.write('\u003cscript src=\"/__pdeck/shared/hit-rules.js\"\u003e\u003c\\/script\u003e');\n  }\n  const meta = document.querySelector('meta[name=\"deck-steps\"]');\n  const api = {\n    steps: meta ? parseInt(meta.getAttribute('content'), 10) || 0 : 0,\n    step: 0,\n    interactive: false,\n    isEmbedded: window.parent !== window,\n    listeners: [],\n  };\n\n  if (api.isEmbedded) {\n    const css = document.createElement('style');\n    css.textContent = '[data-step]:not([data-keep]){opacity:0;transition:opacity .25s ease} [data-step].pd-on{opacity:1}';\n    document.head.appendChild(css);\n  }\n\n  function apply(step) {\n    api.step = step;\n    document.querySelectorAll('[data-step]').forEach((el) =\u003e {\n      const k = parseInt(el.getAttribute('data-step'), 10) || 1;\n      el.classList.toggle('pd-on', step \u003e= k);\n    });\n    for (const fn of api.listeners) { try { fn(step, api.steps); } catch (e) { console.error(e); } }\n  }\n\n  api.onStep = (fn) =\u003e { api.listeners.push(fn); return () =\u003e { api.listeners = api.listeners.filter((f) =\u003e f !== fn); }; };\n  api.next = () =\u003e window.parent.postMessage({ type: 'pd:next' }, '*');\n  api.prev = () =\u003e window.parent.postMessage({ type: 'pd:prev' }, '*');\n  api.go = (index) =\u003e window.parent.postMessage({ type: 'pd:nav', index }, '*');\n\n  // Clicking empty space (or plain text / decoration) advances one step, like a clicker.\n  // Clicks on real controls / interactive surfaces belong to the page (see shared/hit-rules.js).\n  if (api.isEmbedded) {\n    document.addEventListener('click', (e) =\u003e {\n      const rules = window.PDHitRules;\n      if (rules) {\n        if (!rules.clickShouldAdvance(document, window, e, api.interactive)) return;\n      } else {\n        // minimal fallback if hit-rules.js could not be loaded\n        if (e.isTrusted === false) return;\n        const t = e.target;\n        if (t \u0026\u0026 t.closest \u0026\u0026 t.closest('a,button,input,select,textarea,label,summary,[contenteditable=\"true\"],[data-action],[data-pd-click],[data-pd-no-advance],[data-pd-interactive]')) return;\n        const root = document.documentElement;\n        if (root \u0026\u0026 root.dataset \u0026\u0026 root.dataset.pdInteractive === 'true') return;\n        if (window.getSelection \u0026\u0026 String(window.getSelection())) return;\n      }\n      window.parent.postMessage({ type: 'pd:next' }, '*');\n    }, false);\n  }\n\n  window.addEventListener('message', (e) =\u003e {\n    if (e.source !== window.parent) return;\n    const d = e.data;\n    if (!d || typeof d !== 'object') return;\n    if (d.type === 'pd:click' \u0026\u0026 window.__pdForwardClickAdvances) {\n      const el = window.PDInteraction.hit(document, window, d.x || 0, d.y || 0);\n      if (!el || el === document.body || el === document.documentElement) { api.next(); return; }\n    }\n    if (d.type === 'pd:click' || d.type === 'pd:drag') { window.PDInteraction.apply(document, window, d); return; }\n    if (d.type === 'pd:step') {\n      if (typeof d.total === 'number' \u0026\u0026 d.total \u003e 0) api.steps = d.total;\n      api.interactive = !!d.interactive;\n      apply(d.step || 0);\n    }\n  });\n\n  window.Deck = api;\n  apply(0);\n  if (api.isEmbedded) window.parent.postMessage({ type: 'pd:ready' }, '*');\n})();\n","editorMotion":"/* Opt-in effects only: ordinary/custom animated elements are left untouched. */\n(() =\u003e {\n  const style = document.createElement('style');\n  style.textContent = `\n [data-pd-effect]:not([data-pd-effect=\"none\"])[data-step]:not(.pd-on){opacity:0!important;transition:none!important}\n [data-pd-effect]:not([data-pd-effect=\"none\"]).pd-on{animation-duration:var(--pd-duration,.4s)!important;animation-delay:var(--pd-delay,0s)!important;animation-fill-mode:both!important;animation-timing-function:ease-out!important}\n [data-pd-effect=\"fade\"].pd-on{animation-name:pdEditFade!important}\n [data-pd-effect=\"left\"].pd-on{animation-name:pdEditLeft!important}\n [data-pd-effect=\"up\"].pd-on{animation-name:pdEditUp!important}\n [data-pd-effect=\"zoom\"].pd-on{animation-name:pdEditZoom!important}\n @keyframes pdEditFade{from{opacity:0}to{opacity:1}}\n @keyframes pdEditLeft{from{opacity:0;translate:-40px 0}to{opacity:1;translate:0 0}}\n @keyframes pdEditUp{from{opacity:0;translate:0 35px}to{opacity:1;translate:0 0}}\n @keyframes pdEditZoom{from{opacity:0;scale:.85}to{opacity:1;scale:1}}`;\n  document.head.append(style);\n  document.querySelectorAll('[data-pd-effect]').forEach((el) =\u003e {\n    el.style.setProperty(\n      '--pd-duration',\n      (Number(el.dataset.pdDuration) || 0) + 's'\n    );\n    el.style.setProperty('--pd-delay', (Number(el.dataset.pdDelay) || 0) + 's');\n  });\n  function apply(step) {\n    document\n      .querySelectorAll('[data-pd-effect][data-step]')\n      .forEach((el) =\u003e\n        el.classList.toggle('pd-on', step \u003e= Number(el.dataset.step))\n      );\n  }\n  window.addEventListener('message', (e) =\u003e {\n    if (e.source === parent \u0026\u0026 e.data?.type === 'pd:step')\n      apply(e.data.step || 0);\n  });\n  apply(0);\n})();\n"};
+;
+/* PresenterDeck slide transitions — shared by the main process (config) and renderers (playback).
+ *
+ * A transition belongs to the slide being entered:
+ *   deck.json  "transition": "fade"                         (deck-wide default)
+ *              "transition": { "type": "slide-left", "duration": 0.6, "easing": "ease-out" }
+ *   slides[i]  "transition": "none" | { ... }               (overrides the default for this slide)
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.PDTransitions = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const TYPES = ['none', 'fade', 'slide-left', 'slide-right', 'slide-up', 'slide-down', 'cover', 'zoom', 'flip', 'blur'];
+  const EASINGS = ['ease', 'ease-out', 'ease-in', 'ease-in-out', 'linear'];
+  // Named easings plus explicit cubic-bezier(...) curves (validated, never arbitrary CSS).
+  const EASING_RE = /^(ease|ease-out|ease-in|ease-in-out|linear|cubic-bezier\(\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+\s*,\s*-?\d*\.?\d+\s*\))$/;
+  function validEasing(v) {
+    return typeof v === 'string' && EASING_RE.test(v.trim());
+  }
+  const BASE = { type: 'none', duration: 0.5, easing: 'ease-out' };
+  const LABELS = {
+    none: '无（硬切）',
+    fade: '淡入淡出',
+    'slide-left': '向左推入（新页从右侧进入）',
+    'slide-right': '向右推入（新页从左侧进入）',
+    'slide-up': '向上推入（新页从下方进入）',
+    'slide-down': '向下推入（新页从上方进入）',
+    zoom: '缩放淡入',
+    flip: '3D 翻页',
+    cover: '覆盖滑入',
+    blur: '模糊溶解',
+  };
+
+  /**
+   * Normalize a deck.json transition value.
+   * value === undefined/null → inherit `fallback` (or no transition).
+   * Unknown type names become "none" (check-deck reports them separately).
+   */
+  function normalize(value, fallback) {
+    const base = fallback || BASE;
+    if (value === undefined || value === null) return { ...base };
+    let raw = value;
+    if (typeof raw === 'string') raw = { type: raw };
+    if (typeof raw !== 'object' || Array.isArray(raw)) return { ...base };
+    let type;
+    if (raw.type === undefined || raw.type === null) type = base.type;
+    else if (typeof raw.type === 'string' && TYPES.includes(raw.type.trim().toLowerCase())) type = raw.type.trim().toLowerCase();
+    else type = 'none';
+    let duration = raw.duration === undefined || raw.duration === null ? base.duration : Number(raw.duration);
+    if (!Number.isFinite(duration)) duration = base.duration;
+    duration = Math.max(0.05, Math.min(5, duration));
+    if (duration < 0.1) duration = 0.1;
+    const easing = validEasing(raw.easing) ? raw.easing.trim().replace(/\s+/g, ' ') : base.easing;
+    return { type, duration: Math.round(duration * 1000) / 1000, easing };
+  }
+
+  /** Mirror directional presets when navigating backwards. */
+  function mirror(type) {
+    return {
+      'slide-left': 'slide-right',
+      'slide-right': 'slide-left',
+      'slide-up': 'slide-down',
+      'slide-down': 'slide-up',
+    }[type] || type;
+  }
+
+  /** Return validation problems for check-deck (human readable, empty when valid). */
+  function validate(value, where) {
+    const out = [];
+    if (value === undefined) return out;
+    let raw = value;
+    if (typeof raw === 'string') raw = { type: raw };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      out.push(where + ' 应为效果名字符串，或 { type, duration, easing } 对象');
+      return out;
+    }
+    if (!TYPES.includes(raw.type)) out.push(where + '.type 不支持：' + String(raw.type) + '（可用：' + TYPES.join(' / ') + '）');
+    if (raw.duration !== undefined && (!Number.isFinite(Number(raw.duration)) || Number(raw.duration) < 0.1 || Number(raw.duration) > 3)) {
+      out.push(where + '.duration 应为 0.1–3 秒的数字');
+    }
+    if (raw.easing !== undefined && !validEasing(raw.easing)) out.push(where + '.easing 可用：' + EASINGS.join(' / ') + ' 或 cubic-bezier(x1,y1,x2,y2)');
+    return out;
+  }
+
+  /** Keyframes for the incoming/outgoing layers. `reverse` mirrors directional presets. */
+  function keyframes(type, reverse) {
+    const t = reverse ? mirror(type) : type;
+    switch (t) {
+      case 'fade':
+        return { incoming: [{ opacity: 0 }, { opacity: 1 }], outgoing: null };
+      case 'blur':
+        return {
+          incoming: [{ opacity: 0, filter: 'blur(16px)' }, { opacity: 1, filter: 'blur(0px)' }],
+          outgoing: [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(10px)' }],
+        };
+      case 'cover':
+        return { incoming: [{ transform: reverse ? 'translateX(-100%)' : 'translateX(100%)' }, { transform: 'translateX(0)' }], outgoing: null };
+      case 'slide-left':
+        return { incoming: [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], outgoing: [{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }] };
+      case 'slide-right':
+        return { incoming: [{ transform: 'translateX(-100%)' }, { transform: 'translateX(0)' }], outgoing: [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }] };
+      case 'slide-up':
+        return { incoming: [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], outgoing: [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }] };
+      case 'slide-down':
+        return { incoming: [{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], outgoing: [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }] };
+      case 'zoom':
+        return { incoming: [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], outgoing: null };
+      case 'flip': {
+        const sign = reverse ? -1 : 1;
+        return {
+          incoming: [{ transform: `perspective(1600px) rotateY(${90 * sign}deg)`, opacity: 0.35 }, { transform: 'perspective(1600px) rotateY(0deg)', opacity: 1 }],
+          outgoing: [{ transform: 'perspective(1600px) rotateY(0deg)', opacity: 1 }, { transform: `perspective(1600px) rotateY(${-90 * sign}deg)`, opacity: 0.35 }],
+        };
+      }
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Animate `incoming` over `outgoing` (both absolutely positioned layers).
+   * Works with the Web Animations API; when it is unavailable the returned
+   * controller resolves immediately so callers just swap.
+   * Returns { done: Promise, cancel() }.
+   */
+  function play({ incoming, outgoing, type, duration, easing, reverse }) {
+    const frames = keyframes(type, reverse);
+    const ms = Math.max(0, Math.round(Number(duration) * 1000));
+    let finish;
+    const done = new Promise((resolve) => { finish = resolve; });
+    if (!frames || ms < 20 || !incoming || typeof incoming.animate !== 'function') return { done: Promise.resolve(), cancel() { } };
+    const timing = { duration: ms, easing: easing || 'ease-out', fill: 'both' };
+    const aIn = incoming.animate(frames.incoming, timing);
+    let aOut = null;
+    if (frames.outgoing && outgoing && typeof outgoing.animate === 'function') {
+      aOut = outgoing.animate(frames.outgoing, { ...timing, easing: easing || 'ease-in-out' });
+    }
+    const safety = setTimeout(() => finish(), ms + 250);
+    Promise.allSettled([aIn.finished, aOut ? aOut.finished : Promise.resolve()]).then(() => {
+      clearTimeout(safety);
+      finish();
+    });
+    let cancelled = false;
+    return {
+      done,
+      cancel() {
+        if (cancelled) return;
+        cancelled = true;
+        clearTimeout(safety);
+        try { aIn.cancel(); } catch { }
+        try { if (aOut) aOut.cancel(); } catch { }
+        finish();
+      },
+    };
+  }
+
+  return { TYPES, EASINGS, BASE, LABELS, validEasing, normalize, mirror, validate, keyframes, play };
+});
+
+;
+/* PresenterDeck single-file runtime — decodes the embedded payload and plays it offline. */
+(function () {
+  'use strict';
+
+  const S = window.__PD_SHARED_SOURCES__ || {};
+  const $ = (id) => document.getElementById(id);
+  const CLOSE = '<' + '/script>';
+  const MIME = {
+    '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.bmp': 'image/bmp',
+    '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf',
+    '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
+    '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8',
+  };
+
+  let deck = null;
+  let files = {};
+  const rawUrls = new Map();
+  const cssDone = new Map();
+  const cssBusy = new Set();
+  const slideDocs = new Map();
+
+  function extOf(p) {
+    const m = /\.([A-Za-z0-9]+)$/.exec(p || '');
+    return m ? '.' + m[1].toLowerCase() : '';
+  }
+  function htmlEsc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function dirname(p) { const i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
+  function normalize(p) {
+    const out = [];
+    for (const part of String(p).replace(/\\/g, '/').split('/')) {
+      if (!part || part === '.') continue;
+      if (part === '..') { if (!out.length) return null; out.pop(); }
+      else out.push(part);
+    }
+    return out.join('/');
+  }
+  function resolveRef(ref, baseRel) {
+    let r = String(ref == null ? '' : ref).trim();
+    if (!r) return null;
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(r)) return null;
+    const clean = r.split('#')[0].split('?')[0];
+    if (!clean) return null;
+    let dec = clean;
+    try { dec = decodeURIComponent(clean); } catch (e) { }
+    if (dec.startsWith('/__pdeck/')) return null;
+    if (dec.startsWith('/')) return normalize(dec.slice(1));
+    return normalize((baseRel ? dirname(baseRel) + '/' : '') + dec);
+  }
+  function refSuffix(ref) {
+    const m = /([?#][\s\S]*)$/.exec(String(ref || ''));
+    return m ? m[1] : '';
+  }
+  function textOf(rel) {
+    const f = files[rel];
+    if (!f) return null;
+    return f.encoding === 'text' ? f.data : null;
+  }
+  function bytesOf(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function mimeOf(rel) { return MIME[extOf(rel)] || 'application/octet-stream'; }
+  // A library source can contain the literal closing tag inside a comment or string
+  // (deck-kit's usage header does). Escape it so HTML parsers keep the inline script open.
+  function inlineSafeScript(js) { return String(js || '').replace(/<\/script/gi, '<\\/script'); }
+
+  /* ---------- virtual file system -> blob URLs ---------- */
+  function rewriteCssRefs(text, baseRel) {
+    let out = String(text);
+    out = out.replace(/@import\s+(?:"([^"]+)"|'([^']+)')/gi, (m, a, b) => {
+      const ref = (a != null ? a : b) || '';
+      const dep = resolveRef(ref, baseRel);
+      if (!dep || !files[dep]) return m;
+      const u = extOf(dep) === '.css' ? cssUrl(dep) : rawUrls.get(dep);
+      return u ? '@import url("' + u + '")' : m;
+    });
+    out = out.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"]*))\s*\)/gi, (m, a, b, c) => {
+      const ref = String(a != null ? a : (b != null ? b : (c || ''))).trim();
+      const dep = resolveRef(ref, baseRel);
+      if (!dep || !files[dep]) return m;
+      const u = extOf(dep) === '.css' ? cssUrl(dep) : rawUrls.get(dep);
+      return u ? 'url("' + u + '")' : m;
+    });
+    return out;
+  }
+  function cssUrl(rel) {
+    if (rawUrls.has(rel)) return rawUrls.get(rel);
+    if (cssDone.has(rel)) return cssDone.get(rel);
+    if (cssBusy.has(rel)) return '';
+    cssBusy.add(rel);
+    const text = textOf(rel) || '';
+    const url = URL.createObjectURL(new Blob([rewriteCssRefs(text, rel)], { type: 'text/css; charset=utf-8' }));
+    cssBusy.delete(rel);
+    cssDone.set(rel, url);
+    rawUrls.set(rel, url);
+    return url;
+  }
+  function buildAssetUrls() {
+    const all = Object.keys(files);
+    // 1) binary + script + svg assets first (raw blobs)
+    for (const rel of all) {
+      const ext = extOf(rel);
+      if (ext === '.css' || ext === '.html' || ext === '.htm') continue;
+      const f = files[rel];
+      let blob;
+      if (f.encoding === 'base64') blob = new Blob([bytesOf(f.data)], { type: mimeOf(rel) });
+      else blob = new Blob([f.data], { type: mimeOf(rel) });
+      rawUrls.set(rel, URL.createObjectURL(blob));
+    }
+    // 2) CSS (resolves url() and @import against the blob map)
+    for (const rel of all) if (extOf(rel) === '.css') cssUrl(rel);
+  }
+
+  function rewriteSrcset(val, baseRel, rel) {
+    return String(val).split(',').map((part) => {
+      const bits = part.trim().split(/\s+/);
+      if (!bits[0]) return part;
+      const dep = resolveRef(bits[0], baseRel);
+      if (dep && rawUrls.has(dep) && !files[dep].isSlide) {
+        bits[0] = rawUrls.get(dep) + refSuffix(bits[0]);
+        return bits.join(' ');
+      }
+      return part;
+    }).join(', ');
+  }
+
+  const KEY_FORWARD = [
+    '(function () {',
+    '  window.addEventListener("keydown", function (e) {',
+    '    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;',
+    '    var t = e.target;',
+    '    if (t && t.closest && t.closest("input,textarea,select,[contenteditable=true]")) return;',
+    '    var k = e.key;',
+    '    var allowed = ["ArrowRight","ArrowDown","ArrowLeft","ArrowUp","PageDown","PageUp"," ","Spacebar","Enter","Home","End","f","F","b","B"];',
+    '    if (allowed.indexOf(k) < 0) return;',
+    '    if ((k === " " || k === "Spacebar" || k === "Enter") && t && t.closest && t.closest("a,button,[role=button],[data-action],[data-pd-click]")) return;',
+    '    window.parent.postMessage({ type: "pd:key", key: k, code: e.code }, "*");',
+    '  }, false);',
+    '})();',
+  ].join('\n');
+
+  function rewriteSlideHtml(html, rel) {
+    let hasKit = false;
+    let hasMotion = false;
+    const hitRules = inlineSafeScript(S.hitRules);
+    const deckKit = inlineSafeScript(S.deckKit);
+    const editorMotion = inlineSafeScript(S.editorMotion);
+    const combinedKit = hitRules + '\n' + deckKit;
+    // Replace app-injected kit references in place so following inline scripts can still use Deck.
+    let src = String(html).replace(/<script\b[^>]*>\s*<\/script>/gi, (tag) => {
+      const m = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+      if (!m) return tag;
+      const ref = (m[1] != null ? m[1] : m[2]) || '';
+      const clean = ref.split('?')[0].split('#')[0].replace(/\\/g, '/');
+      const low = clean.toLowerCase();
+      if (low.endsWith('/deck-kit.js') || low === 'deck-kit.js') {
+        hasKit = true;
+        return '<script>' + combinedKit + CLOSE;
+      }
+      if (low.endsWith('/hit-rules.js') || low === 'hit-rules.js') return '<script>' + hitRules + CLOSE;
+      if (low.endsWith('/editor-motion.js') || low === 'editor-motion.js') return '<script>' + editorMotion + CLOSE;
+      // Ordinary local scripts become blob URLs too (they are protected from the generic
+      // markup pass below, so rewrite their src here while we can still see the tag).
+      const dep = resolveRef(ref, rel);
+      if (dep && rawUrls.has(dep)) {
+        return tag.replace(/\bsrc\s*=\s*(?:"[^"]*"|'[^']*')/i, 'src="' + rawUrls.get(dep) + refSuffix(ref) + '"');
+      }
+      return tag;
+    });
+
+    // Protect all scripts from markup rewriting.
+    const scripts = [];
+    src = src.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (block) => {
+      const key = '\u0000PDS' + scripts.length + '\u0000';
+      scripts.push(block);
+      return key;
+    });
+
+    // <style> blocks
+    src = src.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, b, c) => a + rewriteCssRefs(b, rel) + c);
+    // inline style attributes
+    src = src.replace(/\bstyle\s*=\s*("([^"]*)"|'([^']*)')/gi, (m, q, dq, sq) => {
+      const v = dq != null ? dq : sq;
+      if (!/url\s*\(|@import/i.test(v)) return m;
+      return 'style=' + JSON.stringify(rewriteCssRefs(v, rel));
+    });
+    // URL attributes
+    src = src.replace(/\b(src|href|poster|data-src|data-background|data-background-image|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi, (m, attr, dq, sq, uq) => {
+      const ref = dq != null ? dq : (sq != null ? sq : uq);
+      const dep = resolveRef(ref, rel);
+      if (!dep || !rawUrls.has(dep)) return m;
+      if (files[dep] && files[dep].isSlide) return m;
+      return attr + '="' + rawUrls.get(dep) + refSuffix(ref) + '"';
+    });
+    // srcset
+    src = src.replace(/\bsrcset\s*=\s*("([^"]*)"|'([^']*)')/gi, (m, q, dq, sq) => {
+      const v = dq != null ? dq : sq;
+      return 'srcset=' + JSON.stringify(rewriteSrcset(v, rel, rel));
+    });
+    // restore scripts
+    for (let i = 0; i < scripts.length; i++) src = src.split('\u0000PDS' + i + '\u0000').join(scripts[i]);
+
+    if (!hasKit) src += '\n<script>' + combinedKit + CLOSE + '\n';
+    if (!hasMotion && /data-pd-effect\s*=/.test(html)) src += '\n<script>' + editorMotion + CLOSE + '\n';
+    src += '\n<script>' + KEY_FORWARD + CLOSE + '\n';
+    return src;
+  }
+
+  function prepareSlides() {
+    for (const s of deck.slides || []) {
+      if (!s || !s.rel) continue;
+      const text = textOf(s.rel);
+      if (text == null) continue;
+      slideDocs.set(s.rel, rewriteSlideHtml(text, s.rel));
+    }
+  }
+
+  /* ---------- payload ---------- */
+  async function decodePayload(b64) {
+    const bytes = bytesOf(String(b64 || '').replace(/\s+/g, ''));
+    if (typeof DecompressionStream === 'undefined') {
+      throw new Error('当前浏览器不支持 DecompressionStream（gzip）；请使用新版 Chrome / Edge / Firefox / Safari 打开。');
+    }
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(stream).text());
+  }
+
+  /* ---------- stage & layers ---------- */
+  const stage = $('stage');
+  const layers = [];
+  let active = 0;
+  let pending = null;
+  let seqCounter = 0;
+  const state = { idx: 0, step: 0, ended: false };
+  let resolveReady;
+  const ready = new Promise((r) => { resolveReady = r; });
+
+  function makeLayer() {
+    const wrap = document.createElement('div');
+    wrap.className = 'pd-layer';
+    wrap.hidden = true;
+    const box = document.createElement('div');
+    box.className = 'pd-box';
+    const frame = document.createElement('iframe');
+    frame.className = 'pd-frame';
+    frame.setAttribute('allow', 'autoplay; fullscreen');
+    frame.setAttribute('allowfullscreen', '');
+    frame.setAttribute('scrolling', 'no');
+    frame.setAttribute('title', '幻灯片');
+    box.appendChild(frame);
+    wrap.appendChild(box);
+    stage.insertBefore(wrap, $('pdBlack'));
+    const layer = { wrap, box, frame, rel: '', loaded: false, token: 0 };
+    frame.addEventListener('load', () => onFrameLoad(layer));
+    layers.push(layer);
+    return layer;
+  }
+
+  function resetLayerStyle(wrap) {
+    wrap.style.visibility = '';
+    wrap.style.zIndex = '';
+    wrap.style.transform = '';
+    wrap.style.opacity = '';
+    wrap.style.filter = '';
+    try { wrap.getAnimations().forEach((a) => { try { a.cancel(); } catch (e) { } }); } catch (e) { }
+  }
+  function hideLayer(l) {
+    resetLayerStyle(l.wrap);
+    l.wrap.hidden = true;
+    l.wrap.classList.remove('on');
+  }
+
+  function fit() {
+    if (!deck) return;
+    const r = stage.getBoundingClientRect();
+    const dw = Number(deck.width) || 1280;
+    const dh = Number(deck.height) || 720;
+    if (!r.width || !r.height) return;
+    const s = Math.min(r.width / dw, r.height / dh);
+    const w = dw * s;
+    const h = dh * s;
+    const tx = (r.width - w) / 2;
+    const ty = (r.height - h) / 2;
+    for (const l of layers) {
+      l.box.style.width = dw + 'px';
+      l.box.style.height = dh + 'px';
+      l.box.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+    }
+  }
+  window.addEventListener('resize', fit);
+  document.addEventListener('fullscreenchange', () => setTimeout(fit, 60));
+
+  function sendStepTo(layer) {
+    if (!deck || !layer || !layer.frame.contentWindow) return;
+    const slide = deck.slides[state.idx] || {};
+    try {
+      layer.frame.contentWindow.postMessage({
+        type: 'pd:step', step: state.step || 0, total: slide.steps || 0, index: state.idx + 1, interactive: !!slide.interactive,
+      }, '*');
+    } catch (e) { }
+  }
+  function sendStep() { sendStepTo(layers[active]); }
+
+  function loadSlideInto(layer, idx) {
+    const slide = deck.slides[idx];
+    layer.rel = slide.rel;
+    layer.loaded = false;
+    layer.token += 1;
+    const doc = slideDocs.get(slide.rel);
+    if (doc == null) {
+      layer.frame.srcdoc = '<!doctype html><meta charset="utf-8"><body style="background:#000;color:#f88;font:16px sans-serif;padding:40px">缺少页面内容：' + htmlEsc(slide.rel) + '</body>';
+    } else {
+      layer.frame.srcdoc = doc;
+    }
+  }
+
+  function onFrameLoad(layer) {
+    layer.loaded = true;
+    if (resolveReady) {
+      const sp = $('pdSplash');
+      if (sp) sp.hidden = true;
+      resolveReady();
+      resolveReady = null;
+    }
+    if (pending && pending.inc === layer && pending.phase === 'loading') {
+      beginAnimation(pending);
+      return;
+    }
+    if (!pending && layer === layers[active]) {
+      sendStepTo(layer);
+      fit();
+    }
+  }
+
+  function beginAnimation(p) {
+    if (pending !== p) return;
+    p.phase = 'anim';
+    p.inc.wrap.style.visibility = '';
+    p.inc.wrap.style.zIndex = '2';
+    p.out.wrap.style.zIndex = '1';
+    p.inc.wrap.classList.add('on');
+    sendStepTo(p.inc);
+    const T = window.PDTransitions;
+    const cfg = p.cfg || { type: 'none', duration: 0.5, easing: 'ease-out' };
+    if (!T || !cfg || cfg.type === 'none') { finishPendingNow(); return; }
+    const ctl = T.play({ incoming: p.inc.wrap, outgoing: p.out.wrap, type: cfg.type, duration: cfg.duration, easing: cfg.easing, reverse: p.reverse });
+    p.ctl = ctl;
+    ctl.done.then(() => {
+      if (pending !== p) return;
+      pending = null;
+      resetLayerStyle(p.inc.wrap);
+      resetLayerStyle(p.out.wrap);
+      p.out.wrap.hidden = true;
+      p.out.wrap.classList.remove('on');
+      p.inc.wrap.hidden = false;
+      p.inc.wrap.classList.add('on');
+      active = layers.indexOf(p.inc);
+      sendStepTo(p.inc);
+      updateChrome();
+      fit();
+    });
+  }
+
+  function finishPendingNow() {
+    if (!pending) return;
+    const p = pending;
+    pending = null;
+    if (p.ctl) { try { p.ctl.cancel(); } catch (e) { } }
+    resetLayerStyle(p.inc.wrap);
+    resetLayerStyle(p.out.wrap);
+    p.out.wrap.hidden = true;
+    p.out.wrap.classList.remove('on');
+    p.out.wrap.style.zIndex = '';
+    p.inc.wrap.hidden = false;
+    p.inc.wrap.classList.add('on');
+    p.inc.wrap.style.visibility = '';
+    p.inc.wrap.style.zIndex = '';
+    active = layers.indexOf(p.inc);
+    sendStepTo(p.inc);
+    updateChrome();
+  }
+
+  function showSlide(index, reverse, animate) {
+    index = Math.max(0, Math.min(deck.slides.length - 1, index));
+    state.ended = false;
+    $('pdEnd').hidden = true;
+    const slide = deck.slides[index];
+    const T = window.PDTransitions;
+    const rawCfg = slide.transition || deck.transition;
+    const cfg = T ? T.normalize(rawCfg) : { type: 'none', duration: 0.5, easing: 'ease-out' };
+    const out = layers[active];
+    if (!animate || !out.loaded || !cfg || cfg.type === 'none') {
+      const lay = out;
+      resetLayerStyle(lay.wrap);
+      lay.wrap.hidden = false;
+      lay.wrap.classList.add('on');
+      loadSlideInto(lay, index);
+      updateChrome();
+      fit();
+      return;
+    }
+    const inc = layers[1 - layers.indexOf(out)];
+    resetLayerStyle(out.wrap);
+    resetLayerStyle(inc.wrap);
+    inc.wrap.hidden = false;
+    inc.wrap.style.visibility = 'hidden';
+    inc.wrap.style.zIndex = '2';
+    out.wrap.style.zIndex = '1';
+    const p = { seq: ++seqCounter, inc, out, cfg, reverse: !!reverse, phase: 'loading', ctl: null };
+    pending = p;
+    loadSlideInto(inc, index);
+    updateChrome();
+    fit();
+  }
+
+  /* ---------- navigation ---------- */
+  function updateChrome() {
+    const total = deck ? deck.slides.length : 0;
+    const cur = deck ? deck.slides[state.idx] : null;
+    $('pdCounter').textContent = total ? (state.idx + 1) + ' / ' + total : '– / –';
+    $('pdBar').style.width = total ? (((state.idx + 1) / total) * 100).toFixed(2) + '%' : '0%';
+    $('pdPrev').disabled = false;
+    const atEnd = state.idx >= total - 1;
+    $('pdNext').textContent = atEnd && state.step >= ((cur && cur.steps) || 0) ? '已到末页' : '下一页 ▶';
+    if (cur && cur.title) $('pdStatus').textContent = (cur.title || '') + (cur.steps ? ' · 步进 ' + state.step + '/' + cur.steps : '');
+    else $('pdStatus').textContent = '';
+    $('pdEnd').hidden = !state.ended;
+  }
+
+  function next() {
+    if (!deck) return;
+    if (pending) finishPendingNow();
+    if (state.ended) return;
+    const slide = deck.slides[state.idx];
+    const steps = (slide && slide.steps) || 0;
+    if (state.step < steps) {
+      state.step += 1;
+      sendStep();
+      updateChrome();
+      return;
+    }
+    if (state.idx < deck.slides.length - 1) {
+      state.idx += 1;
+      const ns = deck.slides[state.idx];
+      state.step = ns && ns.steps ? 1 : 0;
+      showSlide(state.idx, false, true);
+      return;
+    }
+    state.ended = true;
+    updateChrome();
+  }
+
+  function prev() {
+    if (!deck) return;
+    if (pending) finishPendingNow();
+    if (state.ended) {
+      state.ended = false;
+      $('pdEnd').hidden = true;
+      updateChrome();
+      return;
+    }
+    if (state.step > 0) {
+      state.step -= 1;
+      sendStep();
+      updateChrome();
+      return;
+    }
+    if (state.idx > 0) {
+      state.idx -= 1;
+      const ps = deck.slides[state.idx];
+      state.step = ps && ps.steps ? ps.steps : 0;
+      showSlide(state.idx, true, true);
+      return;
+    }
+    updateChrome();
+  }
+
+  function goTo(index1) {
+    if (!deck) return;
+    if (pending) finishPendingNow();
+    const idx = Math.max(0, Math.min(deck.slides.length - 1, (Number(index1) || 1) - 1));
+    const reverse = idx < state.idx;
+    state.idx = idx;
+    state.step = deck.slides[idx].steps ? 1 : 0;
+    state.ended = false;
+    showSlide(idx, reverse, true);
+  }
+
+  function restart() {
+    if (!deck) return;
+    if (pending) finishPendingNow();
+    state.ended = false;
+    $('pdEnd').hidden = true;
+    state.idx = 0;
+    state.step = deck.slides[0].steps ? 1 : 0;
+    showSlide(0, true, false);
+  }
+
+  function toggleBlack() {
+    const b = $('pdBlack');
+    b.hidden = !b.hidden;
+  }
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { });
+  }
+
+  function onKey(key) {
+    if (!deck) return;
+    if (key === 'ArrowRight' || key === 'PageDown' || key === ' ' || key === 'Spacebar') next();
+    else if (key === 'ArrowLeft' || key === 'PageUp') prev();
+    else if (key === 'Home') goTo(1);
+    else if (key === 'End') {
+      if (pending) finishPendingNow();
+      state.idx = deck.slides.length - 1;
+      state.step = deck.slides[state.idx].steps ? 1 : 0;
+      showSlide(state.idx, false, false);
+    }
+    else if (key === 'f' || key === 'F') toggleFullscreen();
+    else if (key === 'b' || key === 'B') toggleBlack();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.defaultPrevented) return;
+    if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Spacebar', 'Enter', 'Home', 'End', 'f', 'F', 'b', 'B'].indexOf(e.key) < 0) return;
+    e.preventDefault();
+    onKey(e.key);
+  });
+
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'pd:key') { onKey(String(d.key || '')); return; }
+    if (d.type === 'pd:next') { next(); return; }
+    if (d.type === 'pd:prev') { prev(); return; }
+    if (d.type === 'pd:nav' && Number.isFinite(d.index)) { goTo(d.index); return; }
+    if (d.type === 'pd:ready') {
+      const layer = layers.find((l) => l.frame.contentWindow === e.source);
+      if (layer) sendStepTo(layer);
+    }
+  });
+
+  /* ---------- boot ---------- */
+  async function boot() {
+    const payload = $('pd-payload').textContent || '';
+    $('pdTitle').textContent = document.title;
+    let bundle;
+    try {
+      bundle = await decodePayload(payload);
+      if (!bundle || bundle.format !== 'presenterdeck-single' || !bundle.deck) throw new Error('载荷格式不正确');
+      deck = bundle.deck;
+      files = bundle.files || {};
+      if (!deck.slides || !deck.slides.length) throw new Error('没有任何幻灯片');
+      document.title = deck.title || document.title;
+      $('pdTitle').textContent = deck.title || 'PresenterDeck';
+    } catch (err) {
+      const text = $('pdSplashText');
+      text.textContent = '无法打开这个单文件演示：' + (err && err.message ? err.message : String(err));
+      const sp = document.querySelector('.pd-spinner');
+      if (sp) sp.style.display = 'none';
+      throw err;
+    }
+    buildAssetUrls();
+    prepareSlides();
+    makeLayer();
+    makeLayer();
+    fit();
+    state.idx = 0;
+    state.step = deck.slides[0].steps ? 1 : 0;
+    const lay = layers[0];
+    resetLayerStyle(lay.wrap);
+    lay.wrap.hidden = false;
+    lay.wrap.classList.add('on');
+    loadSlideInto(lay, 0);
+    updateChrome();
+  }
+
+  // buttons
+  document.addEventListener('DOMContentLoaded', () => {
+    $('pdPrev').addEventListener('click', prev);
+    $('pdNext').addEventListener('click', next);
+    $('pdFull').addEventListener('click', toggleFullscreen);
+    $('pdRestart').addEventListener('click', restart);
+    $('pdBlack').addEventListener('click', toggleBlack);
+    boot().catch((err) => { console.error(err); });
+  });
+
+  window.PDViewer = {
+    ready,
+    next,
+    prev,
+    goTo,
+    restart,
+    state: () => ({ index: state.idx + 1, step: state.step, total: deck ? deck.slides.length : 0, ended: state.ended, animating: !!pending, title: deck ? deck.title : '' }),
+    info: () => ({ format: 'presenterdeck-single', title: deck ? deck.title : '', width: deck ? deck.width : 0, height: deck ? deck.height : 0, files: Object.keys(files).length }),
+  };
+})();
+
+</script>
+</body>
+</html>

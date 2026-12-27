@@ -31,3 +31,6 @@ jobs:
           node tools/check-deck.js examples/minimal-3p
           node tools/check-deck.js examples/product-launch
           node tools/check-deck.js examples/motion-lab
+          node tools/check-deck.js examples/single-html/minimal-3p.html
+          node tools/check-deck.js examples/single-html/motion-lab.html
+          node tools/check-deck.js examples/single-html/product-launch.html
