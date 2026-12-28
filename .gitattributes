@@ -1,0 +1,11 @@
+# Single-file packing embeds raw bytes. Keep its text inputs LF on every runner,
+# even when Git for Windows checks out with core.autocrlf=true.
+examples/**/*.html text eol=lf
+examples/**/*.css text eol=lf
+examples/**/*.js text eol=lf
+examples/**/*.json text eol=lf
+src/pack/standalone/* text eol=lf
+src/renderer/shared/*.js text eol=lf
+
+# Built example HTML must be byte-for-byte identical to the committed artifact.
+examples/single-html/*.html -text
