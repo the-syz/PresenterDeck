@@ -12,7 +12,7 @@ ISCC.exe `
 ```
 
 - `PayloadDir` 是官方打包后可直接运行的 `win-unpacked`，至少包含 `PresenterDeck.exe`、`resources\app.asar` 和启动脚本。
-- `OutputDir` 可指向较短的本地目录；0.3.7 输出文件名为 `PresenterDeck-0.3.7-Setup-x64.exe`。
+- `OutputDir` 可指向较短的本地目录；0.3.8 输出文件名为 `PresenterDeck-0.3.8-Setup-x64.exe`。
 - `languages\ChineseSimplified.isl` 来自 Inno Setup 6.5 官方翻译库，文件保持原样。脚本的 `[Languages]` 首项是中文，第二项是英文，并关闭自动语言检测及上次语言记忆，因此默认始终中文。
 - 欢迎页右下角的 `LanguageSwitchButton` 用新进程 `/LANG=目标语言` 重开安装器。切换只发生在欢迎页，不保留已选路径或额外命令行参数。语言切换针对安装与卸载界面，不是应用内界面切换。
 

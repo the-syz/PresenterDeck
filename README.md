@@ -103,7 +103,7 @@ my-talk/
 
 **获取方式**
 
-1. 到 [Releases](https://github.com/the-syz/PresenterDeck/releases) 下载 `PresenterDeck-skill-html-deck-<version>.zip`，解压得到 `html-deck/` 文件夹（也可从发行包 zip 的 `resources/skills/html-deck/` 里取）；
+1. 到 [Releases](https://github.com/the-syz/PresenterDeck/releases) 下载 `PresenterDeck-skill-html-deck-<version>.zip`，解压得到 `html-deck/` 文件夹（自 v0.3.8 起重新随版本发布；安装版的 `resources/skills/html-deck/` 也内置同一份）；
 2. 或直接使用仓库里的 [`skills/html-deck/`](skills/html-deck/)。
 
 **使用方式**

@@ -4,7 +4,7 @@
 ; PayloadDir must contain PresenterDeck.exe and resources\app.asar.
 
 #define AppName "PresenterDeck"
-#define AppVersion "0.3.7"
+#define AppVersion "0.3.8"
 #define AppPublisher "PresenterDeck"
 
 #ifndef PayloadDir
@@ -14,7 +14,7 @@
   #define OutputDir "..\..\dist\release"
 #endif
 #ifndef InstallerMutex
-  #define InstallerMutex "PresenterDeck.Setup.v037"
+  #define InstallerMutex "PresenterDeck.Setup.v038"
 #endif
 
 [Setup]

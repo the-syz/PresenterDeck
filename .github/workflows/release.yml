@@ -42,6 +42,14 @@ jobs:
           & $iscc "/DPayloadDir=$PWD\dist\win-unpacked" "/DOutputDir=$PWD\dist\release" "packaging\inno\PresenterDeck.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Pack html-deck authoring skill
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $dest = "dist/release/PresenterDeck-skill-html-deck-$v.zip"
+          Compress-Archive -Path "skills/html-deck" -DestinationPath $dest -Force
+          Get-Item $dest | Select-Object Name, Length
+
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
@@ -49,6 +57,7 @@ jobs:
           path: |
             dist/PresenterDeck-*-portable-x64.exe
             dist/release/PresenterDeck-*-Setup-x64.exe
+            dist/release/PresenterDeck-skill-html-deck-*.zip
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -58,9 +67,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
-          assets=(dist/PresenterDeck-*-portable-x64.exe dist/release/PresenterDeck-*-Setup-x64.exe)
-          if [ "${#assets[@]}" -ne 2 ]; then
-            echo "Expected exactly two release assets (portable exe and installer)." >&2
+          assets=(dist/PresenterDeck-*-portable-x64.exe dist/release/PresenterDeck-*-Setup-x64.exe dist/release/PresenterDeck-skill-html-deck-*.zip)
+          if [ "${#assets[@]}" -ne 3 ]; then
+            echo "Expected exactly three release assets (portable exe, installer and html-deck skill zip)." >&2
             exit 1
           fi
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then

@@ -1,6 +1,6 @@
 {
   "name": "presenterdeck",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "Windows desktop presenter for self-contained HTML/animated slide decks and editable deck.json projects: audience screen, dual-screen presenter view, transitions, live reload, built-in editor, PDF fallback; optional experimental PowerPoint/WPS integration",
   "main": "src/main/main.js",
   "author": "Presenterdeck",

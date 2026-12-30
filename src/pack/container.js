@@ -25,6 +25,27 @@ function scriptSafeJson(obj) {
 function sha256(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
 function extOf(p) { const m = /\.[A-Za-z0-9]+$/.exec(p || ''); return m ? m[0].toLowerCase() : ''; }
 
+/**
+ * Make sure a directory exists. Existing directories need no mkdir call:
+ * on Windows, mkdirSync('H:\\', { recursive: true }) fails with EPERM even
+ * when the drive root exists. That breaks exports saved directly at H:\.
+ */
+function ensureDir(dir) {
+  const target = path.resolve(dir);
+  let stat = null;
+  try { stat = fs.statSync(target); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  if (stat) {
+    if (!stat.isDirectory()) {
+      const err = new Error('目标位置不是文件夹：' + target);
+      err.code = 'ENOTDIR';
+      throw err;
+    }
+    return target;
+  }
+  fs.mkdirSync(target, { recursive: true });
+  return target;
+}
+
 /** Validate and normalize an in-archive relative path (posix, no traversal). */
 function safeRel(rel) {
   const s = String(rel || '').replace(/\\/g, '/');
@@ -130,7 +151,7 @@ function buildSingleHtml(bundle, opts = {}) {
 /** Atomically replace the single HTML in its own directory. */
 function writeSingleAtomic(file, html) {
   const out = path.resolve(file);
-  fs.mkdirSync(path.dirname(out), { recursive: true });
+  ensureDir(path.dirname(out));
   const tmp = out + '.pd-' + process.pid + '-' + crypto.randomBytes(3).toString('hex') + '.tmp';
   try {
     fs.writeFileSync(tmp, html, 'utf8');
@@ -145,7 +166,7 @@ function writeSingleAtomic(file, html) {
 /** Write bundle contents to a working directory. Only changed files are touched. */
 function materialize(bundle, destDir) {
   const root = path.resolve(destDir);
-  fs.mkdirSync(root, { recursive: true });
+  ensureDir(root);
   const written = [];
   const writeIfChanged = (rel, data) => {
     const safe = safeRel(rel);
@@ -155,7 +176,7 @@ function materialize(bundle, destDir) {
     let old = null;
     try { old = fs.readFileSync(full); } catch { }
     if (old && old.equals(data)) return;
-    fs.mkdirSync(path.dirname(full), { recursive: true });
+    ensureDir(path.dirname(full));
     const tmp = full + '.pd-' + process.pid + '.tmp';
     fs.writeFileSync(tmp, data);
     fs.renameSync(tmp, full);
@@ -198,4 +219,4 @@ function bundleSet(bundle, rel, data) {
   else bundle.files[safe] = { encoding: 'base64', data: buf.toString('base64') };
 }
 
-module.exports = { FORMAT, TEXT_EXT, PAYLOAD_RE, readSingle, readSingleText, isSingleHtml, buildSingleHtml, writeSingleAtomic, materialize, bundleGet, bundleSet, safeRel, sha256 };
+module.exports = { FORMAT, TEXT_EXT, PAYLOAD_RE, ensureDir, readSingle, readSingleText, isSingleHtml, buildSingleHtml, writeSingleAtomic, materialize, bundleGet, bundleSet, safeRel, sha256 };

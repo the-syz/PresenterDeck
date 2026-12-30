@@ -6,7 +6,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { EditorModel } = require('../src/main/editor-model');
 const { suggestedSinglePath, resolveSingleTarget, exportDeckFromEditor } = require('../src/main/editor-export');
-const { readSingle, isSingleHtml } = require('../src/pack/container');
+const { packDeck } = require('../src/pack/pack');
+const { readSingle, isSingleHtml, materialize, ensureDir } = require('../src/pack/container');
 
 const root = path.join(__dirname, '..');
 
@@ -53,4 +54,48 @@ test('editor exports its saved draft to one self-contained HTML without changing
   assert.equal(saved.deck.slides[0].notes, '导出草稿备注');
   assert.match(saved.files['slides/01.html'].data, /导出草稿标题/);
   assert.equal(fs.existsSync(path.join(folder, '导出 成品.html')), false);
+});
+
+test('packing and unpacking into an existing directory never recreate that directory', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-export-existing-dir-'));
+  const unpacked = path.join(tmp, 'unpacked');
+  fs.mkdirSync(unpacked);
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  // Windows returns EPERM when asked to mkdir an existing drive root (e.g.
+  // H:\). Reproduce that contract for existing directories without writing
+  // outside the test's temporary folder.
+  const originalMkdir = fs.mkdirSync;
+  fs.mkdirSync = function (target) {
+    if (path.resolve(String(target)) === path.resolve(tmp)) {
+      const err = new Error("EPERM: operation not permitted, mkdir '" + target + "'");
+      err.code = 'EPERM';
+      throw err;
+    }
+    return originalMkdir.apply(fs, arguments);
+  };
+  try {
+    const output = path.join(tmp, 'presentation.html');
+    const packed = packDeck(path.join(root, 'examples/minimal-3p'), output);
+    assert.equal(packed.output, output);
+    assert.equal(isSingleHtml(output), true);
+
+    const written = materialize(readSingle(output).bundle, unpacked);
+    assert.ok(written.includes('deck.json'));
+    assert.ok(written.includes('slides/01.html'));
+    assert.equal(fs.existsSync(path.join(unpacked, 'deck.json')), true);
+  } finally {
+    fs.mkdirSync = originalMkdir;
+  }
+});
+
+test('ensureDir still creates missing nested directories and rejects a file destination', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-export-ensure-dir-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const nested = path.join(tmp, 'new', 'nested');
+  assert.equal(ensureDir(nested), path.resolve(nested));
+  assert.equal(fs.statSync(nested).isDirectory(), true);
+  const file = path.join(tmp, 'not-a-directory.txt');
+  fs.writeFileSync(file, 'x');
+  assert.throws(() => ensureDir(file), (err) => err.code === 'ENOTDIR' && /不是文件夹/.test(err.message));
 });
