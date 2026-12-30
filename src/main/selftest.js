@@ -89,6 +89,18 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
     await check('Thumbnail generation', async () => {
       await until(async () => (await invoke('deckThumbs')).filter(Boolean).length === 3, 'Thumbnails missing');
     });
+    await check('Presenter overview strip jumps directly to a page', async () => {
+      const pjs = code => player('presenter').webContents.executeJavaScript(code);
+      await until(() => pjs('document.querySelectorAll("#thumbs .page-thumb").length === 3'), 'Overview must show all pages');
+      await until(() => pjs('document.querySelectorAll("#thumbs .page-thumb.loaded").length === 3'), 'Overview thumbnails not loaded');
+      assert.equal(await pjs('document.querySelector("#thumbsCard").hidden'), false);
+      assert.equal(await pjs('document.querySelector("#thumbs .page-thumb.active")?.dataset.page'), '2');
+      await pjs('document.querySelector("#thumbs .page-thumb[data-page=\\"3\\"]").click();void 0;');
+      await until(async () => (await invoke('getState')).session.index === 3, 'Clicking a thumbnail did not jump to page 3');
+      await until(() => pjs('document.querySelector("#thumbs .page-thumb.active")?.dataset.page === "3"'), 'Active thumbnail not highlighted');
+      await pjs('document.querySelector("#thumbs .page-thumb[data-page=\\"1\\"]").click();void 0;');
+      await until(async () => (await invoke('getState')).session.index === 1, 'Clicking a thumbnail did not jump back to page 1');
+    });
     await check('End and previous navigation', async () => {
       await invoke('htmlGoto', 3); await invoke('next'); assert.equal((await invoke('getState')).session.ended, true);
       await invoke('prev'); assert.equal((await invoke('getState')).session.ended, false);
@@ -159,7 +171,8 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
         await win.webContents.executeJavaScript(`window.testCalls=[];window.pd={
           onOverlay:cb=>window.testOverlay=cb,onState:cb=>window.testState=cb,onSlide:cb=>window.testSlide=cb,
           getState:async()=>({layout:{singleScreen:true},session:{kind:'html'}}),
-          overlay:mode=>window.testCalls.push(mode),stop:()=>window.testCalls.push('stop')};void 0;`);
+          overlay:mode=>window.testCalls.push(mode),stop:()=>window.testCalls.push('stop'),
+          prev:()=>window.testCalls.push('prev'),next:()=>window.testCalls.push('next')};void 0;`);
         await win.webContents.executeJavaScript(fs.readFileSync(path.join(root, app.isPackaged ? 'app.asar/src/renderer/audience/single-tools.js' : 'src/renderer/audience/single-tools.js'),'utf8'));
         const result = await win.webContents.executeJavaScript(`(async()=>{
           await Promise.resolve();
@@ -177,10 +190,27 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
           const laser=!document.querySelector('#singleLaser').hidden;
           ink.dispatchEvent(new MouseEvent('contextmenu',{cancelable:true}));
           const exited=ink.style.pointerEvents==='none' && testCalls.at(-1)==='clear';
+          const nav=document.querySelector('#singleNav'),navHot=document.querySelector('#singleNavHotspot');
+          // A fresh first page: previous is disabled; after moving forward both buttons work.
+          testState({layout:{singleScreen:true},session:{kind:'html',index:1}});
+          const firstPrevDisabled=nav.querySelector('[data-nav=prev]').disabled;
+          testState({layout:{singleScreen:true},session:{kind:'html',index:2}});
+          const navAtStart=!nav.hidden && !navHot.hidden && !nav.classList.contains('visible');
+          navHot.dispatchEvent(new PointerEvent('pointerenter'));
+          const navShown=nav.classList.contains('visible');
+          nav.querySelector('[data-nav=next]').click();
+          const nextWorked=testCalls.at(-1)==='next';
+          nav.querySelector('[data-nav=prev]').click();
+          const prevWorked=testCalls.at(-1)==='prev';
+          // Page-internal steps can also be rewound on page 1.
+          testState({layout:{singleScreen:true},session:{kind:'html',index:1,step:2}});
+          const stepPrevEnabled=!nav.querySelector('[data-nav=prev]').disabled;
+          await new Promise(resolve=>setTimeout(resolve,1550));
+          const navAutoHidden=!nav.classList.contains('visible');
           testState({layout:{singleScreen:false},session:{}});
-          return {shown,drawing,painted,laser,exited,dualHidden:bar.hidden};
+          return {shown,drawing,painted,laser,exited,dualHidden:bar.hidden,firstPrevDisabled,navAtStart,navShown,nextWorked,prevWorked,stepPrevEnabled,navAutoHidden,navDualHidden:nav.hidden&&navHot.hidden};
         })()`);
-        assert.deepEqual(result,{shown:true,drawing:true,painted:true,laser:true,exited:true,dualHidden:true});
+        assert.deepEqual(result,{shown:true,drawing:true,painted:true,laser:true,exited:true,dualHidden:true,firstPrevDisabled:true,navAtStart:true,navShown:true,nextWorked:true,prevWorked:true,stepPrevEnabled:true,navAutoHidden:true,navDualHidden:true});
       } finally { win.destroy(); }
     });
     await check('HTML editor source save and both draft previews', async () => {
@@ -237,7 +267,7 @@ async function runSelfTest({ app, BrowserWindow, mediaDir, log }) {
   } catch {} finally {
     try { await invoke('stop'); await invoke('setSettings',originalSettings); } catch {}
   }
-  const report={at:new Date().toISOString(),ok:steps.length === 12 && steps.every(s=>s.ok),steps,limitations:['No display topology changes or Office activation performed.','PDF transport/navigation checked; embedded PDF rendering requires visual confirmation.']};
+  const report={at:new Date().toISOString(),ok:steps.length === 13 && steps.every(s=>s.ok),steps,limitations:['No display topology changes or Office activation performed.','PDF transport/navigation checked; embedded PDF rendering requires visual confirmation.']};
   fs.writeFileSync(path.join(mediaDir,'selftest-report.json'),JSON.stringify(report,null,2));
   return report;
 }

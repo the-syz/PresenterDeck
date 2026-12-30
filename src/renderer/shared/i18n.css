@@ -1,0 +1,97 @@
+/* 共享的语言切换控件：收在各窗口的设置里，不参与自动翻译。 */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 2px;
+  border: 1px solid #36445a;
+  border-radius: 8px;
+  background: #0d131e;
+  user-select: none;
+}
+.lang-switch button {
+  margin: 0;
+  padding: 4px 8px;
+  min-width: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #a8b6ca;
+  font: 12px/1.25 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  box-shadow: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lang-switch button:hover { background: #1f2d42; color: #e7edf7; transform: none; }
+.lang-switch button.active, .lang-switch button.active:hover { background: #3a72df; color: #fff; }
+
+/* 齿轮设置入口：主窗口打开完整设置面板，演讲者/编辑器打开紧凑的语言设置气泡。 */
+.gear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #36445a;
+  border-radius: 9px;
+  background: transparent;
+  color: #d8e3f2;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.gear-btn::-webkit-details-marker { display: none; }
+.gear-btn::marker { content: ""; }
+.gear-btn:hover { color: #fff; border-color: #5a7296; background: #222b3a; }
+.gear-btn:focus-visible, .lang-switch button:focus-visible { outline: 2px solid #6ea8ff; outline-offset: 2px; }
+.gear-btn svg { display: block; width: 19px; height: 19px; pointer-events: none; }
+
+.pd-gear-settings { position: relative; display: inline-flex; align-items: center; flex: 0 0 auto; }
+.pd-gear-settings:not([open]) .pd-gear-panel { display: none; }
+.pd-gear-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 1000;
+  min-width: 236px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #36445a;
+  border-radius: 10px;
+  background: #141a24;
+  color: #e7edf7;
+  box-shadow: 0 18px 44px -16px rgba(0, 0, 0, .85);
+  font: 13px/1.5 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+.pd-gear-title { padding-bottom: 8px; border-bottom: 1px solid #26303f; font-weight: 600; color: #e7ecf3; }
+.pd-gear-field { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.pd-gear-label { color: #aab9cc; font-size: 12.5px; white-space: nowrap; }
+
+/* 主窗口：语言选项放在完整设置面板的第一项。 */
+.settings .language-setting {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line, #2a3444);
+}
+.settings .language-setting .lang-switch { align-self: center; }
+
+/* 英文标签比中文长：让主界面在相同窗口宽度下仍保持整齐、可点击。 */
+html[lang="en"] .topbar { flex-wrap: wrap; row-gap: 8px; }
+html[lang="en"] .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+html[lang="en"] .src-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+html[lang="en"] .src-actions button { min-width: 0; white-space: normal; line-height: 1.25; }
+html[lang="en"] .start-row { flex-wrap: wrap; gap: 8px; }
+html[lang="en"] .start-row button { white-space: nowrap; }
+html[lang="en"] .start-row #startBtn { padding-left: 18px; padding-right: 18px; }
+html[lang="en"] .src-title, html[lang="en"] .src-desc { overflow-wrap: anywhere; }

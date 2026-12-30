@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <title>PresenterDeck</title>
 <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="../shared/i18n.css" />
 </head>
 <body>
 <div id="adminBanner" class="banner banner-warn" hidden>
@@ -33,7 +34,7 @@
     <div class="top-actions">
       <button class="ghost" id="refreshBtn">刷新屏幕</button>
       <button class="ghost" id="swapBtn">交换屏幕</button>
-      <button class="ghost" id="settingsBtn">设置</button>
+      <button class="ghost gear-btn" id="settingsBtn" type="button" aria-label="设置" title="设置" aria-controls="settingsPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
   </header>
 
@@ -148,6 +149,10 @@
 
   <aside class="settings" id="settingsPanel" hidden>
     <div class="settings-head"><strong>设置</strong><button class="ghost small" id="closeSettings">关闭</button></div>
+    <div class="field language-setting">
+      <label>界面语言</label>
+      <div class="lang-switch" role="group" aria-label="界面语言"><button type="button" data-lang="zh" title="中文">中文</button><button type="button" data-lang="en" title="English">EN</button></div>
+    </div>
     <label class="toggle"><input type="checkbox" id="setPresenterSingle" /> 单屏时也显示演讲者窗口（悬浮）</label>
     <label class="toggle"><input type="checkbox" id="setInteractMirror" /> 交互时只在观众屏执行（演讲者预览保持不变）</label>
     <div class="field">
@@ -179,6 +184,7 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
+<script src="../shared/i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

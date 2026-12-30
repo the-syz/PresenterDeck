@@ -20,6 +20,7 @@
 - **HTML 分页演示（单文件优先）**：推荐直接打开导出的单个 `.html`，备注、分步、转场、交互与内联资源都在里面，双击预览或用 PresenterDeck 播放都只有一个文件；软件内编辑保存会写回这同一个文件并自动备份，后台 AI 重打包同一路径后播放页/编辑预览自动热更新。文件夹演示也可在编辑器点「打包为单 HTML…」，先保存当前草稿，再导出到源文件夹以外的新文件。旧版 `deck.json` 文件夹与 PDF 仍然兼容，详见 [单文件工程](docs/single-file.md)。
 - **PowerPoint 风格的演讲者视图**：当前页预览、下一页预览、备注（字号可调）、计时器（可暂停）、系统时钟、页码、缩略图条；演讲者窗口可内置「黑屏 / 画笔 / 激光 / 交互 / 清除」工具栏。
 - **双屏与单屏**：双屏时演讲者视图独占一块屏；单屏时可在设置中开启「单屏也显示演讲者小窗」。屏幕热插拔会自动重新分配，播放中可一键「交换屏幕」。
+- **中文 / English 界面**：控制台、演讲者视图、编辑器与安装向导均支持中英文切换；应用各窗口的入口在右上角齿轮「设置」里，切换即时生效并记住语言选择。
 - **预览即交互**：演讲者预览中的点击、滑块、拖动可直接操作当前 HTML 页面，并（可选）实时镜像到观众屏；也可设为「交互只在观众屏执行」。
 - **标注工具**：观众屏与演讲者屏同步的黑屏、白屏、红/白画笔、激光笔；画面逐帧跟随页面（含动画）。
 - **内置 HTML 编辑器**：在控制台选择演示后即可修改备注、页面文字、标准分步动效与页面开放的动画参数；支持展示页 / 演讲者视图双窗口草稿预演、自动备份与撤销重做，详见 [HTML 编辑器](docs/html-editor.md)。
@@ -159,11 +160,13 @@ npm run check:deck -- examples/product-launch
 npm run test:app                 # 以独立 profile 启动桌面应用做端到端自检
 npm run build:dir                # 生成 dist/win-unpacked
 npm run test:packaged            # 对打包目录版做端到端自检
-npm run dist                     # 生成 zip 发行包（--win zip，输出到 dist/）
+npm run dist:portable            # 生成便携版单 exe：dist/PresenterDeck-<版本>-portable-x64.exe
 ```
 
 - `test:app` / `test:packaged` 会使用独立用户数据目录（`.userdata-test-source` / `.userdata-test-packaged`），不会改动你的日常设置；报告写在对应目录的 `media/selftest-report.json`。
-- 发行包通过 `build.extraResources` 原样包含 `examples/`，所以重新打 `npm run dist` 会带上最新的单文件示例；不要只更新 `dist/` 而忘记提交 `examples/single-html/`。
+- 正式发行只提供两种 Windows x64 版本：安装包和便携版单 exe，不再发布 zip 压缩包。便携版首次启动需要把运行文件解压到临时目录，因此会比安装版慢几秒。
+- 安装包使用 Inno Setup 6 编译：先运行 `npm run build:dir` 生成 `dist/win-unpacked`，再用 `/DPayloadDir=<该目录> /DOutputDir=dist\release` 调用 `packaging/inno/PresenterDeck.iss`，产物为 `dist/release/PresenterDeck-<版本>-Setup-x64.exe`。安装包按当前用户安装，支持覆盖升级并保留用户数据。
+- 发行包通过 `build.extraResources` 原样包含 `examples/`，所以重新打包会带上最新的单文件示例；不要只更新 `dist/` 而忘记提交 `examples/single-html/`。
 - 显示模式切换的架构（启动器托管的本地代理、QueryDisplayConfig 校验）见 [docs/display-switch.md](docs/display-switch.md)。
 
 ## 已知限制

@@ -251,7 +251,7 @@ window.addEventListener('message', (e) => {
 document.addEventListener('click', (e) => {
   if (window.__pdForward) return;           // click coming from the presenter preview
   if (!msg || msg.ended) return;
-  if (e.target && e.target.closest && e.target.closest('#singleTools,#singleToolsHotspot,#endCard')) return;
+  if (e.target && e.target.closest && e.target.closest('#singleTools,#singleToolsHotspot,#singleNav,#singleNavHotspot,#endCard')) return;
   pd.htmlNext();
 });
 

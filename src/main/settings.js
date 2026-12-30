@@ -10,6 +10,7 @@ const DEFAULTS = {
   presenterOnSingleScreen: false,
   interactMirrorOnly: false,   // 交互时只在观众屏执行（演讲者预览不跟着变）
   pptEngine: 'auto', // auto | powerpoint | wps
+  language: 'zh', // ui language: zh | en
   pptLive: false,       // PPT 真放映（实验）：需要拉起 PowerPoint，启动很慢，默认关闭
   mirrorPolicy: 'ask', // ask | switch | stay
   restoreDisplayMode: true,

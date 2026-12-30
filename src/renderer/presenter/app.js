@@ -85,6 +85,7 @@ function render() {
   mirrorOnly = !!(session && session.settings && session.settings.interactMirrorOnly);
   window.__pdMirrorOnly = mirrorOnly;
   if (!s) {
+    $('#thumbsCard').hidden = true;
     $('#stageBadge').hidden = false;
     $('#stageBadge').textContent = '演示尚未开始';
     return;
@@ -179,68 +180,183 @@ function render() {
   }
 }
 
-async function loadThumbs(s) {
+function deckThumbKey(s) {
+  const deck = s.deck || {};
+  return 'deck|' + (deck.workFolder || deck.sourceFile || deck.title || '') + '|' + (Number(s.total) || 0);
+}
+
+// 一行总览：先为每一页建好可点击的占位项，缩略图到达后再逐张填充。
+function ensureThumbStrip(kind, total, key) {
+  const card = $('#thumbsCard');
   const strip = $('#thumbs');
-  if (!$('#thumbsCard').hidden && strip.dataset.total === String(s.slides)) return;
-  strip.dataset.total = String(s.slides);
-  strip.innerHTML = '';
-  const max = s.slides;
-  for (let i = 1; i <= max; i++) {
-    const img = document.createElement('img');
-    img.loading = 'lazy';
-    img.title = '第 ' + i + ' 页';
-    img.draggable = false;
-    img.onclick = async () => { await pd.pptGoto(i); };
-    strip.appendChild(img);
-    pd.thumb(i).then((d) => { if (d) img.src = d; });
+  if (!card || !strip) return null;
+  total = Number(total) || 0;
+  if (!total) {
+    card.hidden = true;
+    strip.innerHTML = '';
+    strip.dataset.key = ''; strip.dataset.kind = ''; strip.dataset.total = '0';
+    return null;
   }
-  $('#thumbsCard').hidden = false;
+  card.hidden = false;
+  if (strip.dataset.key === key && strip.dataset.kind === kind && strip.dataset.total === String(total)) return strip;
+  strip.dataset.key = key;
+  strip.dataset.kind = kind;
+  strip.dataset.total = String(total);
+  strip.innerHTML = '';
+  strip.scrollLeft = 0;
+  const frag = document.createDocumentFragment();
+  for (let i = 1; i <= total; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'page-thumb';
+    btn.dataset.page = String(i);
+    btn.title = '跳到第 ' + i + ' 页';
+    btn.setAttribute('aria-label', '第 ' + i + ' 页，点击跳转');
+    const placeholder = document.createElement('span');
+    placeholder.className = 'thumb-placeholder';
+    placeholder.setAttribute('aria-hidden', 'true');
+    placeholder.textContent = String(i);
+    const no = document.createElement('span');
+    no.className = 'page-no';
+    no.setAttribute('aria-hidden', 'true');
+    no.textContent = String(i);
+    btn.append(placeholder, no);
+    btn.addEventListener('click', () => {
+      if (strip.dataset.kind === 'ppt') pd.pptGoto(i); else pd.htmlGoto(i);
+    });
+    frag.appendChild(btn);
+  }
+  strip.appendChild(frag);
+  return strip;
+}
+
+function setThumbImage(page, src, kind) {
+  if (!src) return;
+  const strip = $('#thumbs');
+  if (!strip || strip.dataset.kind !== kind) return;
+  const btn = strip.querySelector('.page-thumb[data-page="' + page + '"]');
+  if (!btn) return;
+  let img = btn.querySelector('img');
+  if (!img) {
+    img = document.createElement('img');
+    img.alt = '';
+    img.draggable = false;
+    img.addEventListener('load', () => btn.classList.add('loaded'));
+    img.addEventListener('error', () => btn.classList.remove('loaded'));
+    btn.prepend(img);
+  }
+  if (img.src !== src) img.src = src;
+  if (img.complete && img.naturalWidth > 0) btn.classList.add('loaded');
+}
+
+function applyDeckThumbList(strip, key, list) {
+  if (!strip || strip.dataset.key !== key || strip.dataset.kind !== 'deck' || !Array.isArray(list)) return;
+  if (!list.length) {
+    // 重新载入/热更新后从干净的占位开始，避免把旧稿的缩略图留在新稿上。
+    strip.querySelectorAll('.page-thumb img').forEach((img) => img.remove());
+    strip.querySelectorAll('.page-thumb.loaded').forEach((btn) => btn.classList.remove('loaded'));
+    return;
+  }
+  list.forEach((d, i) => { if (d) setThumbImage(i + 1, d, 'deck'); });
+}
+
+function loadThumbs(s) {
+  const total = Number(s.slides) || 0;
+  const key = 'ppt|' + (s.file || '') + '|' + (s.startedAt || '') + '|' + total;
+  const strip = ensureThumbStrip('ppt', total, key);
+  if (!strip) { highlightThumb(0); return; }
   highlightThumb(s.position);
+  for (let i = 1; i <= total; i++) {
+    const btn = strip.querySelector('.page-thumb[data-page="' + i + '"]');
+    if (!btn || btn.dataset.fetching === '1' || btn.dataset.fetched === '1') continue;
+    btn.dataset.fetching = '1';
+    Promise.resolve(pd.thumb(i)).then((d) => {
+      delete btn.dataset.fetching;
+      if (!d) return; // 缩略图稍后才生成，下次状态更新再取
+      btn.dataset.fetched = '1';
+      if (strip.dataset.key !== key) return;
+      setThumbImage(i, d, 'ppt');
+    }).catch(() => { delete btn.dataset.fetching; });
+  }
 }
 
 async function loadDeckThumbs(s) {
+  const total = Number(s.total) || (s.deck && s.deck.slides ? s.deck.slides.length : 0) || 0;
+  const key = deckThumbKey(s);
+  const strip = ensureThumbStrip('deck', total, key);
+  if (!strip) { highlightThumb(0); return; }
+  highlightThumb(s.index);
   let list = null;
   try { list = await pd.deckThumbs(); } catch { list = null; }
-  const strip = $('#thumbs');
-  const has = list && list.some(Boolean);
-  if (!has) { $('#thumbsCard').hidden = true; return; }
-  const n = list.filter(Boolean).length;
-  if (strip.dataset.kind === 'deck' && strip.dataset.total === String(s.total) && strip.dataset.count === String(n)) {
-    highlightThumb(s.index);
-    return;
-  }
-  strip.dataset.count = String(n);
-  strip.dataset.kind = 'deck';
-  strip.dataset.total = String(s.total);
-  strip.innerHTML = '';
-  list.forEach((d, i) => {
-    if (!d) return;
-    const img = document.createElement('img');
-    img.src = d;
-    img.title = '第 ' + (i + 1) + ' 页';
-    img.dataset.page = String(i + 1);
-    img.draggable = false;
-    img.onclick = async () => { await pd.htmlGoto(i + 1); };
-    strip.appendChild(img);
-  });
-  $('#thumbsCard').hidden = false;
-  highlightThumb(s.index);
+  applyDeckThumbList(strip, key, list);
 }
 
 function highlightThumb(pos) {
-  document.querySelectorAll('#thumbs img').forEach((img, i) => {
-    img.classList.toggle('active', Number(img.dataset.page || i + 1) === pos);
-  });
-  const active = document.querySelector('#thumbs img.active');
   const strip = $('#thumbs');
-  if (active && strip) strip.scrollLeft = Math.max(0, active.offsetLeft - strip.clientWidth / 2 + active.offsetWidth / 2);
+  if (!strip) return;
+  const page = Number(pos) || 0;
+  let active = null;
+  strip.querySelectorAll('.page-thumb').forEach((btn) => {
+    const on = Number(btn.dataset.page) === page;
+    btn.classList.toggle('active', on);
+    if (on) { btn.setAttribute('aria-current', 'page'); active = btn; } else btn.removeAttribute('aria-current');
+  });
+  const total = strip.querySelectorAll('.page-thumb').length;
+  const label = $('#thumbsPos');
+  if (label) label.textContent = total ? page + ' / ' + total : '';
+  if (active) {
+    const sr = strip.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    if (sr.width && ar.width) {
+      const target = strip.scrollLeft + (ar.left - sr.left) - (strip.clientWidth - ar.width) / 2;
+      strip.scrollLeft = Math.max(0, Math.min(target, Math.max(0, strip.scrollWidth - strip.clientWidth)));
+    }
+  }
+  refreshThumbScrollButtons();
 }
 
+function refreshThumbScrollButtons() {
+  const strip = $('#thumbs');
+  if (!strip) return;
+  const back = $('#thumbsBack'), fwd = $('#thumbsFwd');
+  const max = Math.max(0, strip.scrollWidth - strip.clientWidth);
+  if (back) back.disabled = max < 1 || strip.scrollLeft <= 1;
+  if (fwd) fwd.disabled = max < 1 || strip.scrollLeft >= max - 1;
+}
+
+function scrollThumbs(dir) {
+  const strip = $('#thumbs');
+  if (!strip) return;
+  const distance = Math.max(140, Math.round(strip.clientWidth * 0.72));
+  if (typeof strip.scrollBy === 'function') strip.scrollBy({ left: dir * distance, behavior: 'smooth' });
+  else strip.scrollLeft += dir * distance;
+}
+
+(function initThumbStripControls() {
+  const strip = $('#thumbs');
+  if (!strip) return;
+  const back = $('#thumbsBack'), fwd = $('#thumbsFwd');
+  if (back) back.addEventListener('click', () => scrollThumbs(-1));
+  if (fwd) fwd.addEventListener('click', () => scrollThumbs(1));
+  strip.addEventListener('scroll', refreshThumbScrollButtons, { passive: true });
+  strip.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    if (strip.scrollWidth <= strip.clientWidth) return;
+    e.preventDefault();
+    strip.scrollLeft += e.deltaY;
+  }, { passive: false });
+})();
+
 if (window.pd && pd.onDeckThumbs) {
-  pd.onDeckThumbs((d) => {
+  pd.onDeckThumbs((payload) => {
     if (!session || !session.session) return;
-    if (session.session.kind === 'ppt') return;
-    loadDeckThumbs(session.session);
+    const s = session.session;
+    if (s.kind === 'ppt') return;
+    const strip = $('#thumbs');
+    const key = deckThumbKey(s);
+    if (!strip || strip.dataset.key !== key) { loadDeckThumbs(s); return; }
+    const list = payload && Array.isArray(payload.list) ? payload.list : payload;
+    applyDeckThumbList(strip, key, list);
   });
 }
 
@@ -608,6 +724,11 @@ function bind() {
     }
   });
   window.addEventListener('resize', () => {
+    refreshThumbScrollButtons();
+    if (session && session.session) {
+      const s = session.session;
+      highlightThumb(s.kind === 'ppt' ? s.position : s.index);
+    }
     if (session && session.session && session.session.kind === 'html') {
       fitFrame($('#curWrap'), $('#curFrame'), session.session.deck.width, session.session.deck.height);
       fitFrame($('#nextWrap'), $('#nextFrame'), session.session.deck.width, session.session.deck.height);

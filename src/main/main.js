@@ -29,6 +29,8 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { Agent } = require('./agent');
 const settings = require('./settings');
+const i18n = require('../renderer/shared/i18n');
+function uiText(text) { return settings.get('language') === 'en' ? i18n.t(text) : text; }
 const { loadDeck, loadPdfDeck, DeckServer } = require('./deck');
 const { DeckWatcher, SingleFileWatcher } = require('./deck-watcher');
 const { isSingleHtml } = require('../pack/container');
@@ -36,13 +38,26 @@ const { SingleStore } = require('./single-project');
 const { computeLayout: computeLayoutPure, swappedSettings } = require('./layout');
 const { defaultMediaDir } = require('./paths');
 const { createDisplayService, requestDisplayBroker } = require('./display');
+const { startDisplayBroker } = require('./broker-start');
 const { listenLocal } = require('./local-server');
 const { actionForKey } = require('../shared/commands');
 
 const RENDERER = path.join(__dirname, '..', 'renderer');
+const APP_ICON = app.isPackaged
+  ? path.join(process.resourcesPath, 'brand-icon.ico')
+  : path.join(__dirname, '..', '..', 'packaging', 'assets', 'icon.ico');
 const AGENT_SCRIPT = app.isPackaged
   ? path.join(process.resourcesPath, 'native', 'agent.ps1')
   : path.join(__dirname, '..', '..', 'native', 'agent.ps1');
+
+if (process.platform === 'win32') app.setAppUserModelId('com.presenterdeck.app');
+app.on('browser-window-created', (_event, win) => {
+  try {
+    if (fs.existsSync(APP_ICON)) win.setIcon(APP_ICON);
+  } catch (e) {
+    log('set window icon failed', e.message);
+  }
+});
 
 let consoleWin = null;
 let audienceWin = null;
@@ -135,6 +150,18 @@ function dirWritable(dir) {
     fs.unlinkSync(t);
     return true;
   } catch (err) { return false; }
+}
+
+// Direct launches (Explorer, a desktop shortcut, or the single-file portable
+// wrapper) keep the same portable profile as the legacy PowerShell launcher.
+// An explicit --user-data-dir remains authoritative for tests and side-by-side runs.
+if (app.isPackaged && !app.commandLine.hasSwitch('user-data-dir')) {
+  const profileRoot = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(process.execPath);
+  try {
+    app.setPath('userData', path.join(profileRoot, '.presenterdeck-data'));
+  } catch (e) {
+    log('portable profile selection failed', e.message);
+  }
 }
 
 if (!dirWritable(app.getPath('userData'))) {
@@ -336,6 +363,13 @@ function currentSessionState() {
   return null;
 }
 
+function broadcastLanguage() {
+  const language = settings.get('language') === 'en' ? 'en' : 'zh';
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w.isDestroyed()) w.webContents.send('pd:language', language);
+  }
+}
+
 function broadcast() {
   const st = publicState();
   for (const w of [consoleWin, presenterWin, audienceWin]) {
@@ -464,7 +498,7 @@ function createPresenter(displayId, opts = {}) {
   }
   const b = displayId != null ? boundsOf(displayId) : null;
   const winOpts = {
-    title: 'PresenterDeck — 演讲者视图',
+    title: uiText('PresenterDeck — 演讲者视图'),
     backgroundColor: '#111418',
     show: false,
     autoHideMenuBar: true,
@@ -629,9 +663,62 @@ async function attemptExtendSwitch() {
   return { ok, sw };
 }
 
+let builtinDisplayBroker = null;
+let builtinDisplayBrokerAttempt = null;
+
+function stopBuiltinDisplayBroker() {
+  if (!builtinDisplayBroker) return;
+  try { builtinDisplayBroker.stop(); } catch (e) { }
+  builtinDisplayBroker = null;
+}
+
+// The exe is the primary entry point. Start the same loopback-only display
+// broker that the bundled fallback launcher used, so direct shortcuts retain
+// mirror/extend switching without opening a console window.
+function ensureBuiltinDisplayBroker() {
+  if (process.env.PD_DISPLAY_PORT) return Promise.resolve(true);
+  if (!app.isPackaged) return Promise.resolve(false);
+  if (builtinDisplayBroker) return Promise.resolve(true);
+  if (!builtinDisplayBrokerAttempt) {
+    builtinDisplayBrokerAttempt = (async () => {
+      try {
+        const temp = path.join(app.getPath('userData'), 'temp');
+        fs.mkdirSync(temp, { recursive: true });
+        const broker = await startDisplayBroker({
+          resources: process.resourcesPath,
+          temp,
+          userData: app.getPath('userData'),
+          env: process.env,
+        });
+        // A legacy launcher may have supplied its own broker while we started.
+        if (process.env.PD_DISPLAY_PORT) {
+          broker.stop();
+          return true;
+        }
+        builtinDisplayBroker = broker;
+        process.env.PD_DISPLAY_PORT = String(broker.port);
+        process.env.PD_DISPLAY_TOKEN = broker.token;
+        log('built-in display broker ready', 'port=' + broker.port);
+        return true;
+      } catch (e) {
+        log('built-in display broker failed', e && e.message || String(e));
+        return false;
+      } finally {
+        builtinDisplayBrokerAttempt = null;
+      }
+    })();
+  }
+  return builtinDisplayBrokerAttempt;
+}
+
+async function applyDisplayMode(mode) {
+  if (!process.env.PD_DISPLAY_PORT) await ensureBuiltinDisplayBroker();
+  return requestDisplayBroker(mode);
+}
+
 const displayService = createDisplayService({
   log,
-  apply: requestDisplayBroker,
+  apply: applyDisplayMode,
   refresh: async () => { await getDisplays(true); computeLayout(); return displaysCache; },
 });
 
@@ -644,7 +731,7 @@ async function ensureDisplayReady() {
   const policy = settings.get('mirrorPolicy');
   if (policy === 'stay') return;
   if (policy === 'ask') {
-    const result = await dialog.showMessageBox(consoleWin, { type: 'question', message: '临时切换到扩展显示？', detail: '演示结束后尝试恢复原模式。', buttons: ['切到扩展', '保持当前模式'], defaultId: 0, cancelId: 1 });
+    const result = await dialog.showMessageBox(consoleWin, { type: 'question', message: uiText('临时切换到扩展显示？'), detail: uiText('演示结束后尝试恢复原模式。'), buttons: [uiText('切到扩展'), uiText('保持当前模式')], defaultId: 0, cancelId: 1 });
     if (result.response !== 0) return;
   }
   const previous = mon.mode || (layout.mode === 'clone' ? 'clone' : null);
@@ -666,7 +753,7 @@ async function buildDeckThumbs(deck, generation) {
   const server = deckServer;
   let jobWindow;
   const all = (deck.slides || []).length;
-  const total = Math.min(all, 72); // keep very long decks snappy; the rest stay clickable via page nav
+  const total = all; // every page gets a thumbnail in the presenter overview strip
   if (!all || !deckServer) return;
   deckThumbs = [];
   sendDeckThumbs(false);
@@ -838,12 +925,12 @@ async function exportPptToPdf(file) {
   const { dialog } = require('electron');
   const defaultPath = path.join(path.dirname(file), path.basename(file, path.extname(file)) + '.pdf');
   const r = await dialog.showSaveDialog(consoleWin, {
-    title: '导出 PDF 用于兼容模式播放',
+    title: uiText('导出 PDF 用于兼容模式播放'),
     defaultPath,
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
   });
   if (r.canceled || !r.filePath) return null;
-  if (!ppt || !ppt.state.active) throw new Error('请先打开演示文稿');
+  if (!ppt || !ppt.state.active) throw new Error(uiText('请先打开演示文稿'));
   const out = await getAgent().call('pdf', { outPath: r.filePath }, 300000);
   log('ppt exported to pdf', out && out.file, out && out.size);
   return r.filePath;
@@ -1024,25 +1111,34 @@ function registerIpc() {
     settings.save(patch);
     computeLayout();
     broadcast();
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'language')) broadcastLanguage();
     return settings.get();
+  });
+
+  ipcMain.handle('pd:getLanguage', async () => settings.get('language') === 'en' ? 'en' : 'zh');
+  ipcMain.handle('pd:setLanguage', async (e, language) => {
+    const value = language === 'en' ? 'en' : 'zh';
+    settings.save({ language: value });
+    broadcastLanguage();
+    return value;
   });
 
   ipcMain.handle('pd:choosePpt', async () => {
     const r = await dialog.showOpenDialog(consoleWin, {
-      title: '选择演示文稿', properties: ['openFile'],
-      filters: [{ name: 'PowerPoint / WPS 演示文稿', extensions: ['pptx', 'ppt', 'ppsx', 'pps', 'dps'] }],
+      title: uiText('选择演示文稿'), properties: ['openFile'],
+      filters: [{ name: uiText('PowerPoint / WPS 演示文稿'), extensions: ['pptx', 'ppt', 'ppsx', 'pps', 'dps'] }],
     });
     return r.canceled ? null : r.filePaths[0];
   });
 
   ipcMain.handle('pd:chooseDeck', async () => {
-    const r = await dialog.showOpenDialog(consoleWin, { title: '选择网页演示文件夹', properties: ['openDirectory'] });
+    const r = await dialog.showOpenDialog(consoleWin, { title: uiText('选择网页演示文件夹'), properties: ['openDirectory'] });
     return r.canceled ? null : r.filePaths[0];
   });
   ipcMain.handle('pd:chooseSingle', async () => {
     const r = await dialog.showOpenDialog(consoleWin, {
-      title: '选择单文件 HTML 演示', properties: ['openFile'],
-      filters: [{ name: 'PresenterDeck 单文件演示', extensions: ['html', 'htm'] }],
+      title: uiText('选择单文件 HTML 演示'), properties: ['openFile'],
+      filters: [{ name: uiText('PresenterDeck 单文件演示'), extensions: ['html', 'htm'] }],
     });
     return r.canceled ? null : r.filePaths[0];
   });
@@ -1154,7 +1250,7 @@ function registerIpc() {
   ipcMain.handle('pd:openDeck', async (e, folder) => startDeck(folder));
   ipcMain.handle('pd:choosePdf', async () => {
     const r = await dialog.showOpenDialog(consoleWin, {
-      title: '选择 PDF 演示文件', properties: ['openFile'], filters: [{ name: 'PDF', extensions: ['pdf'] }],
+      title: uiText('选择 PDF 演示文件'), properties: ['openFile'], filters: [{ name: uiText('PDF 演示文件'), extensions: ['pdf'] }],
     });
     return r.canceled ? null : r.filePaths[0];
   });
@@ -1279,9 +1375,9 @@ function registerIpc() {
     if (layout.singleScreen) {
       dialog.showMessageBoxSync(consoleWin, {
         type: 'info',
-        title: '只有一块屏',
-        message: '单屏模式下没有两块屏可交换。',
-        detail: '接上第二块显示器后点“刷新屏幕”，再使用“交换屏幕”。',
+        title: uiText('只有一块屏'),
+        message: uiText('单屏模式下没有两块屏可交换。'),
+        detail: uiText('接上第二块显示器后点“刷新屏幕”，再使用“交换屏幕”。'),
       });
       return false;
     }
@@ -1437,7 +1533,6 @@ async function runDeckCheck(target) {
       const noted = deck.slides.filter((x) => (x.notes || '').trim()).length;
       if (!noted) issues.push({ level: 'warn', code: 'notes', message: '所有页面都没有备注，演讲者视图会一直是占位文字' });
       if (!stepPages) issues.push({ level: 'warn', code: 'steps', message: '没有任何分步页（steps），演示时只能整页翻' });
-      if (deck.slides.length > 72) issues.push({ level: 'warn', code: 'thumbs', message: '超过 72 页，缩略图只生成前 72 页' });
       const interactive = deck.slides.filter((x) => x.interactive).length;
       const fullscreen = deck.slides.filter((x) => x.fullscreen).length;
       var stats = { pages: deck.slides.length, steps: stepPages, noted, interactive, fullscreen };
@@ -1464,6 +1559,7 @@ app.whenReady().then(async () => {
   if (!gotSingleLock) return;
   singleStore = new SingleStore(path.join(app.getPath('userData'), 'single-projects'));
   watchDisplays();
+  ensureBuiltinDisplayBroker();
   try { startAssetServer(); } catch (e) { log('asset server failed', e.message); }
   registerIpc();
   createConsole();
@@ -1499,4 +1595,4 @@ app.on('window-all-closed', () => {
   stopShow().finally(() => { if (agent) agent.stop(); if (systemAgent) systemAgent.stop(); app.quit(); });
 });
 
-process.on('exit', () => { if (agent) agent.stop(); if (systemAgent) systemAgent.stop(); });
+process.on('exit', () => { stopBuiltinDisplayBroker(); if (agent) agent.stop(); if (systemAgent) systemAgent.stop(); });

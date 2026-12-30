@@ -28,22 +28,27 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Build zip package
-        run: npm run dist
+      - name: Build unpacked runtime
+        run: npm run build:dir
 
-      - name: Pack authoring skill
+      - name: Build portable single executable
+        run: npm run dist:portable
+
+      - name: Build Windows installer
         shell: pwsh
         run: |
-          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $dest = "dist/PresenterDeck-skill-html-deck-$v.zip"
-          Compress-Archive -Path "skills/html-deck" -DestinationPath $dest -Force
-          Get-Item $dest | Select-Object Name, Length
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup 6 was not found at $iscc" }
+          & $iscc "/DPayloadDir=$PWD\dist\win-unpacked" "/DOutputDir=$PWD\dist\release" "packaging\inno\PresenterDeck.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PresenterDeck-zip
-          path: dist/*.zip
+          name: PresenterDeck-windows-x64
+          path: |
+            dist/PresenterDeck-*-portable-x64.exe
+            dist/release/PresenterDeck-*-Setup-x64.exe
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -52,10 +57,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          shopt -s nullglob
+          assets=(dist/PresenterDeck-*-portable-x64.exe dist/release/PresenterDeck-*-Setup-x64.exe)
+          if [ "${#assets[@]}" -ne 2 ]; then
+            echo "Expected exactly two release assets (portable exe and installer)." >&2
+            exit 1
+          fi
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
               --title "PresenterDeck $GITHUB_REF_NAME" \
               --generate-notes
           fi

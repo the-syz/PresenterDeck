@@ -7,6 +7,9 @@ const { DeckWatcher, SingleFileWatcher } = require('./deck-watcher');
 const { isSingleHtml } = require('../pack/container');
 const { actionForKey } = require('../shared/commands');
 const { suggestedSinglePath, resolveSingleTarget, exportDeckFromEditor } = require('./editor-export');
+const settings = require('./settings');
+const i18n = require('../renderer/shared/i18n');
+function uiText(text) { return settings.get('language') === 'en' ? i18n.t(text) : text; }
 function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleStore }) {
   const owners = new Map();
   ipcMain.handle('pd:editDeck', async (e, folder) => {
@@ -190,9 +193,9 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleSto
         let target = args[1] ? String(args[1]) : '';
         if (!target) {
           const picked = await dialog.showSaveDialog(win, {
-            title: '打包为单 HTML',
+            title: uiText('打包为单 HTML'),
             defaultPath: suggestedSinglePath(model.folder, model.deck.title),
-            filters: [{ name: 'PresenterDeck 单 HTML 网页演示', extensions: ['html', 'htm'] }],
+            filters: [{ name: uiText('PresenterDeck 单 HTML 网页演示'), extensions: ['html', 'htm'] }],
           });
           if (picked.canceled || !picked.filePath) return { canceled: true };
           target = picked.filePath;
@@ -225,7 +228,7 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleSto
         w = new BrowserWindow({
           width: kind === 'presenter' ? 1180 : 960,
           height: 760,
-          title: kind === 'presenter' ? '演讲者视图预演' : '展示页预演',
+          title: uiText(kind === 'presenter' ? '演讲者视图预演' : '展示页预演'),
           autoHideMenuBar: true,
           webPreferences: {
             backgroundThrottling: false,
@@ -259,12 +262,19 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleSto
         );
         // Annotation and display-management controls belong to live presentations.
         await w.webContents.insertCSS(
-          '#padbar button:not([data-act="interact"]),button[data-act="swap"],button[data-act="focus"],#singleTools,#singleToolsHotspot,#singleInk,#singleLaser{display:none!important}'
+          '#padbar button:not([data-act="interact"]),button[data-act="swap"],button[data-act="focus"],#singleTools,#singleToolsHotspot,#singleNav,#singleNavHotspot,#singleInk,#singleLaser{display:none!important}'
         );
         broadcast();
         return true;
       }
       if (method === 'getState') return state();
+      if (method === 'getLanguage') return settings.get('language') === 'en' ? 'en' : 'zh';
+      if (method === 'setLanguage') {
+        const value = args[0] === 'en' ? 'en' : 'zh';
+        settings.save({ language: value });
+        for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('pd:language', value);
+        return value;
+      }
       if (method === 'ready') {
         broadcast();
         return true;
@@ -298,7 +308,7 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleSto
       height: 900,
       minWidth: 1050,
       minHeight: 680,
-      title: 'HTML 演示编辑器',
+      title: uiText('HTML 演示编辑器'),
       autoHideMenuBar: true,
       webPreferences: {
         backgroundThrottling: false,
@@ -314,8 +324,8 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleSto
         dialog
           .showMessageBox(win, {
             type: 'question',
-            message: '还有未保存的修改',
-            buttons: ['继续编辑', '放弃修改并关闭'],
+            message: uiText('还有未保存的修改'),
+            buttons: [uiText('继续编辑'), uiText('放弃修改并关闭')],
             defaultId: 0,
             cancelId: 0,
           })

@@ -24,7 +24,7 @@ button.primary { background: linear-gradient(180deg,#4f8cff,#3a72df); border-col
 button.danger { color: #ffb3b3; border-color: #4a2730; background: #2a171c; }
 button:disabled { opacity: .45; }
 
-.p-app { overflow: hidden; height: 100%; display: grid; grid-template-rows: 52px 1fr 64px; }
+.p-app { overflow: hidden; height: 100%; display: grid; grid-template-rows: 52px minmax(0, 1fr) auto 64px; }
 .p-top {
   display: flex; align-items: center; gap: 16px; padding: 0 16px;
   border-bottom: 1px solid var(--line); background: #10151d;
@@ -67,12 +67,36 @@ button:disabled { opacity: .45; }
   padding: 4px 14px 14px; overflow: auto; font-size: var(--notes-font, 20px); line-height: 1.7; color: #d7e1ee;
   white-space: pre-wrap; user-select: text;
 }
-.thumbs { flex: 0 0 auto; height: 104px; }
 .notes { min-height: 0; }
-.thumb-strip { display: flex; gap: 8px; padding: 4px 12px 8px; overflow-x: auto; overflow-y: hidden; height: calc(100% - 22px); align-items: center; }
-.thumb-strip img { height: 56px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; opacity: .75; }
-.thumb-strip img:hover { opacity: 1; }
-.thumb-strip img.active { border-color: var(--accent); opacity: 1; }
+
+/* full-width page overview: one horizontal filmstrip shared by PPT, HTML and PDF */
+.filmstrip { min-width: 0; padding: 6px 14px 5px; background: #0f141c; border-top: 1px solid var(--line); }
+.filmstrip-head { display: flex; align-items: center; justify-content: space-between; height: 18px; padding: 0 2px; }
+.filmstrip-title { color: var(--muted); font-size: 11px; letter-spacing: .6px; }
+.filmstrip-pos { color: #a9c3ff; font-size: 11px; font-variant-numeric: tabular-nums; }
+.filmstrip-body { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.filmstrip-arrow { flex: 0 0 30px; height: 58px; padding: 0; border-radius: 8px; border-color: #2a3546;
+  background: #171e2a; color: #b8c8de; font-size: 24px; line-height: 1; }
+.filmstrip-arrow:hover:not(:disabled) { background: #222d3f; border-color: #465a77; }
+.filmstrip-arrow:disabled { opacity: .22; cursor: default; }
+.thumb-strip { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 8px; overflow-x: auto; overflow-y: hidden;
+  padding: 2px 2px 8px; scrollbar-width: thin; scrollbar-color: #40506a #0b1017; overscroll-behavior-x: contain; }
+.thumb-strip::-webkit-scrollbar { height: 7px; }
+.thumb-strip::-webkit-scrollbar-track { background: #0b1017; border-radius: 6px; }
+.thumb-strip::-webkit-scrollbar-thumb { background: #40506a; border-radius: 6px; }
+.thumb-strip::-webkit-scrollbar-thumb:hover { background: #5b7193; }
+.page-thumb { position: relative; flex: 0 0 auto; width: 100px; height: 58px; padding: 0; overflow: hidden; border-radius: 7px;
+  border: 2px solid transparent; background: #080b10; opacity: .68; cursor: pointer; transition: opacity .15s ease, border-color .15s ease; }
+.page-thumb:hover { opacity: 1; border-color: #627ca4; }
+.page-thumb.active { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px #4f8cff38; }
+.page-thumb img { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.thumb-placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #5f7391; font-size: 17px; font-weight: 600;
+  background: linear-gradient(135deg, #141c29, #0b1018); }
+.page-thumb.loaded .thumb-placeholder { display: none; }
+.page-no { position: absolute; right: 3px; bottom: 3px; z-index: 2; min-width: 19px; padding: 0 4px; border-radius: 4px;
+  background: #070a0fcc; color: #e8eef8; font-size: 10.5px; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums;
+  pointer-events: none; }
+.page-thumb.active .page-no { background: #2f6df6; color: #fff; }
 
 .p-bottom {
   display: flex; align-items: center; gap: 10px; padding: 0 16px; border-top: 1px solid var(--line); background: #10151d;
@@ -87,7 +111,7 @@ button:disabled { opacity: .45; }
 
 /* compact layout: floating presenter window on a single screen */
 @media (max-width: 1040px), (max-height: 780px) {
-  .p-app { grid-template-rows: 46px 1fr 56px; }
+  .p-app { grid-template-rows: 46px minmax(0, 1fr) auto 56px; }
   .p-main { grid-template-columns: 1fr 250px; gap: 8px; padding: 8px; }
   .p-top { padding: 0 10px; gap: 10px; }
   #deckTitle { max-width: 34vw; font-size: 13px; }
@@ -98,10 +122,15 @@ button:disabled { opacity: .45; }
   .card-h { font-size: 10.5px; padding: 6px 10px 0; }
   .notes-body { font-size: 14px; line-height: 1.45; padding: 2px 10px 8px; }
   .next-box { aspect-ratio: 16/9; margin: 6px; }
-  .thumbs { height: 84px; }
-  .thumb-strip { gap: 6px; padding: 2px 8px 6px; height: calc(100% - 18px); scrollbar-width: none; }
-  .thumb-strip::-webkit-scrollbar { height: 0; width: 0; }
-  .thumb-strip img { height: 46px; }
+  .filmstrip { padding: 4px 8px 3px; }
+  .filmstrip-head { height: 15px; }
+  .filmstrip-title, .filmstrip-pos { font-size: 10px; }
+  .filmstrip-body { gap: 6px; }
+  .filmstrip-arrow { flex-basis: 26px; height: 48px; font-size: 20px; padding: 0; }
+  .thumb-strip { gap: 6px; padding: 2px 2px 6px; }
+  .page-thumb { width: 82px; height: 48px; border-radius: 6px; }
+  .thumb-placeholder { font-size: 14px; }
+  .page-no { font-size: 9.5px; line-height: 15px; min-width: 17px; right: 2px; bottom: 2px; }
   .p-bottom { padding: 0 10px; gap: 8px; }
   .p-bottom button { padding: 6px 12px; font-size: 12px; }
   .stage-tools { left: 8px; bottom: 8px; gap: 6px; }
@@ -127,13 +156,14 @@ body.pad-ink .ui-layer, body.pad-laser .ui-layer, body.pad-black .ui-layer { dis
 body.pad-interact #curWrap { cursor: pointer; }
 
 /* tool strip sits under the preview, not on top of it */
-.padbar { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: var(--panel);
+.padbar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 6px 8px; background: var(--panel);
   border: 1px solid var(--line); border-radius: 10px; }
 .padbar button { background: #1f2733; color: #d6deeb; border: 1px solid #2c3644; border-radius: 8px;
-  padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  flex: 0 0 auto; white-space: nowrap; padding: 6px 12px; font-size: 13px; cursor: pointer; }
 .padbar button:hover { border-color: #3b4a60; }
 .padbar button.tog.on { background: #2f6df6; border-color: #2f6df6; color: #fff; }
-.padbar .padbar-hint { margin-left: auto; color: #6d7a8c; font-size: 11px; }
+.padbar .padbar-hint { flex: 1 1 180px; min-width: 0; margin-left: auto; color: #6d7a8c; font-size: 11px;
+  line-height: 1.4; text-align: right; }
 
 /* 结束页：纯黑 + 顶部一行小字提示 */
 .end-overlay { position: absolute; inset: 0; z-index: 4; background: #000; }

@@ -1,6 +1,6 @@
 {
   "name": "presenterdeck",
-  "version": "0.3.5",
+  "version": "0.3.7",
   "description": "Windows desktop presenter for self-contained HTML/animated slide decks and editable deck.json projects: audience screen, dual-screen presenter view, transitions, live reload, built-in editor, PDF fallback; optional experimental PowerPoint/WPS integration",
   "main": "src/main/main.js",
   "author": "Presenterdeck",
@@ -15,7 +15,7 @@
     "test:app": "node tools/run-app-test.js",
     "test:packaged": "node tools/run-app-test.js --packaged",
     "build:dir": "electron-builder --dir --win --x64",
-    "dist": "electron-builder --win zip --x64"
+    "dist:portable": "electron-builder --win portable --x64 --config.win.artifactName=PresenterDeck-${version}-portable-${arch}.${ext}"
   },
   "devDependencies": {
     "electron": "^45.6.1",
@@ -27,12 +27,17 @@
     "asar": true,
     "files": [
       "src/**/*",
-      "package.json"
+      "package.json",
+      "!src/**/*.map"
     ],
     "extraResources": [
       {
         "from": "tools/switch.ps1",
         "to": "tools/switch.ps1"
+      },
+      {
+        "from": "tools/display-broker.ps1",
+        "to": "tools/display-broker.ps1"
       },
       {
         "from": "native",
@@ -54,12 +59,17 @@
       {
         "from": "skills",
         "to": "skills"
+      },
+      {
+        "from": "packaging/assets/icon.ico",
+        "to": "brand-icon.ico"
       }
     ],
     "win": {
       "target": [
         "zip"
       ],
+      "icon": "packaging/assets/icon.ico",
       "artifactName": "PresenterDeck-${version}-${arch}.${ext}"
     },
     "extraFiles": [

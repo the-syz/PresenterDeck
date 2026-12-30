@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <title>PresenterDeck — 演讲者视图</title>
 <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="../shared/i18n.css" />
 </head>
 <body>
 <div class="p-app">
@@ -14,6 +15,13 @@
       <div class="stat"><label>现在</label><b id="clock">--:--</b></div>
       <div class="stat"><label>页码</label><b id="page">1 / 1</b></div>
       <button class="mini" id="pauseBtn">暂停计时</button>
+      <details class="pd-gear-settings" id="pdGearSettings">
+        <summary class="gear-btn" aria-label="设置" title="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></summary>
+        <div class="pd-gear-panel">
+          <div class="pd-gear-title">设置</div>
+          <div class="pd-gear-field"><span class="pd-gear-label">界面语言</span><div class="lang-switch" role="group" aria-label="界面语言"><button type="button" data-lang="zh" title="中文">中文</button><button type="button" data-lang="en" title="English">EN</button></div></div>
+        </div>
+      </details>
     </div>
   </header>
 
@@ -46,12 +54,20 @@
         <div class="card-h">备注</div>
         <div class="notes-body" id="notes">—</div>
       </div>
-      <div class="card thumbs" id="thumbsCard">
-        <div class="card-h">缩略图</div>
-        <div class="thumb-strip" id="thumbs"></div>
-      </div>
     </aside>
   </main>
+
+  <section class="filmstrip" id="thumbsCard" aria-label="页面总览" hidden>
+    <div class="filmstrip-head">
+      <span class="filmstrip-title">页面总览</span>
+      <span class="filmstrip-pos" id="thumbsPos">1 / 1</span>
+    </div>
+    <div class="filmstrip-body">
+      <button type="button" class="filmstrip-arrow" id="thumbsBack" title="向左浏览页面" aria-label="向左浏览页面">‹</button>
+      <div class="thumb-strip" id="thumbs" aria-label="所有页面，点击缩略图可直接跳转"></div>
+      <button type="button" class="filmstrip-arrow" id="thumbsFwd" title="向右浏览页面" aria-label="向右浏览页面">›</button>
+    </div>
+  </section>
 
   <footer class="p-bottom">
     <button class="nav" id="prevBtn">◀ 上一页</button>
@@ -62,6 +78,7 @@
     <button class="mini danger" id="stopBtn">结束演示</button>
   </footer>
 </div>
+<script src="../shared/i18n.js"></script>
 <script src="../shared/interaction.js"></script>
 <script src="../shared/hit-rules.js"></script>
 <script src="app.js"></script>

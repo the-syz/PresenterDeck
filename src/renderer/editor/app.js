@@ -180,7 +180,7 @@ function replayPage() {
   incoming.src = slideUrl();
 }
 function render(reloadPage = true) {
-  $('title').textContent = state.title + ' · 编辑';
+  $('title').textContent = state.title + ' · 编辑器';
   document.title = (state.dirty ? '* ' : '') + state.title + ' · 编辑器';
   $('undo').disabled = !state.canUndo;
   $('redo').disabled = !state.canRedo;

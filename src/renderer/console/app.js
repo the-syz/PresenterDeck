@@ -300,8 +300,12 @@ function bind() {
     else toast('已交换观众屏与演讲者屏');
     setTimeout(refresh, 300);
   };
-  $('#settingsBtn').onclick = () => { $('#settingsPanel').hidden = !$('#settingsPanel').hidden; };
-  $('#closeSettings').onclick = () => { $('#settingsPanel').hidden = true; };
+  const setSettingsOpen = (open) => {
+    $('#settingsPanel').hidden = !open;
+    $('#settingsBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  $('#settingsBtn').onclick = () => setSettingsOpen($('#settingsPanel').hidden);
+  $('#closeSettings').onclick = () => setSettingsOpen(false);
 
   $('#pickPptBtn').onclick = async () => {
     const f = await pd.choosePpt();
