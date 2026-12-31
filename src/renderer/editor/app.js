@@ -395,10 +395,64 @@ async function save() {
   else if (state.backup) status('已保存；原文件备份：' + state.backup);
 }
 $('save').onclick = () => run(save);
+let exportPromptResolve = null;
+function askExportTarget(defaultPath, errorText = '') {
+  return new Promise((resolve) => {
+    exportPromptResolve = resolve;
+    const error = $('exportError'), input = $('exportPath');
+    error.hidden = !errorText;
+    error.textContent = errorText;
+    input.value = defaultPath || '';
+    $('exportDialog').hidden = false;
+    setTimeout(() => {
+      input.focus();
+      input.select();
+    }, 0);
+  });
+}
+function finishExportPrompt(value) {
+  if (!exportPromptResolve) return;
+  const resolve = exportPromptResolve;
+  exportPromptResolve = null;
+  $('exportDialog').hidden = true;
+  resolve(value);
+}
+function formatExportError(error) {
+  const message = String((error && error.message) || error || '未知错误').replace(
+    /^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,
+    ''
+  );
+  if (/EPERM|EACCES|operation not permitted|permission denied/i.test(message)) {
+    return (
+      '无法写入该位置：当前权限不足。请改选其他普通文件夹（不存在的子目录会自动创建）；' +
+      '盘符根目录等受保护位置需要以管理员身份运行 PresenterDeck。\n' +
+      message
+    );
+  }
+  return message;
+}
 async function packSingle() {
   await flushNotes();
-  const result = await editor.call('packSingle', index);
-  if (result.canceled) return;
+  let result = await editor.call('packSingle', index);
+  if (result && result.needTarget) {
+    let suggested = result.suggestedPath;
+    let promptError = '';
+    while (true) {
+      const target = await askExportTarget(suggested, promptError);
+      if (!target) {
+        status('已取消打包');
+        return;
+      }
+      try {
+        result = await editor.call('packSingle', index, target);
+        break;
+      } catch (error) {
+        suggested = target;
+        promptError = formatExportError(error);
+      }
+    }
+  }
+  if (!result || result.canceled) return;
   state = result;
   render(false);
   showNotice(null);
@@ -413,6 +467,29 @@ async function packSingle() {
   }
 }
 $('packSingle').onclick = () => run(packSingle);
+$('exportForm').onsubmit = (e) => {
+  e.preventDefault();
+  const value = $('exportPath').value.trim();
+  if (!value) {
+    const error = $('exportError');
+    error.textContent = '请输入要保存的完整路径。';
+    error.hidden = false;
+    $('exportPath').focus();
+    return;
+  }
+  finishExportPrompt(value);
+};
+$('exportCancel').onclick = () => finishExportPrompt(null);
+$('exportPath').oninput = () => {
+  $('exportError').hidden = true;
+};
+$('exportDialog').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    finishExportPrompt(null);
+  }
+});
 for (const kind of ['audience', 'presenter', 'both'])
   $(kind).onclick = () =>
     run(async () => {

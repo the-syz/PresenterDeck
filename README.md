@@ -33,13 +33,12 @@
 
 ### 方式一：下载发行包（推荐）
 
-到 [Releases](https://github.com/the-syz/PresenterDeck/releases) 下载 `PresenterDeck-<version>-x64.zip`，解压后直接双击 `PresenterDeck.exe` 即可使用；如需镜像模式下自动切换扩展，请双击 `启动.cmd`。
+到 [Releases](https://github.com/the-syz/PresenterDeck/releases) 下载面向 Windows x64 的正式发行包：
 
-> 当前只提供 zip 发行包。直接双击 `PresenterDeck.exe` 即可正常播放 HTML / PDF 演示；
-> 需要通过镜像模式自动切换扩展时，请改用 `启动.cmd`，它会在 Electron 之前拉起显示切换代理，
-> 若直接用 exe 启动且需要切换显示模式，程序会提示通过启动器重开。
+- `PresenterDeck-<version>-Setup-x64.exe`：安装包，按当前用户安装（默认 `%LOCALAPPDATA%\Programs\PresenterDeck`），无需管理员权限，覆盖安装保留用户数据。
+- `PresenterDeck-<version>-portable-x64.exe`：便携版单 exe；首次启动会把运行文件解压到临时目录，因此比安装版慢几秒，可直接播放 HTML / PDF 演示。
 
-解压后可以双击包内的 **`创建快捷方式.cmd`**，它会在桌面生成 `PresenterDeck.lnk`，指向本包里的 `启动.cmd`（移动或重命名文件夹后重新运行一次即可）。
+发行包未签名，Windows SmartScreen 可能提示，请选择“更多信息 → 仍要运行”。应用随程序启动内置显示代理，无需再手动运行旧的 `启动.cmd`。
 
 ### 方式二：从源码运行
 

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { EditorModel } = require('../src/main/editor-model');
-const { suggestedSinglePath, resolveSingleTarget, exportDeckFromEditor } = require('../src/main/editor-export');
+const { suggestedSinglePath, resolveSingleTarget, exportDeckFromEditor, isFilesystemRoot } = require('../src/main/editor-export');
 const { packDeck } = require('../src/pack/pack');
 const { readSingle, isSingleHtml, materialize, ensureDir } = require('../src/pack/container');
 
@@ -98,4 +98,24 @@ test('ensureDir still creates missing nested directories and rejects a file dest
   const file = path.join(tmp, 'not-a-directory.txt');
   fs.writeFileSync(file, 'x');
   assert.throws(() => ensureDir(file), (err) => err.code === 'ENOTDIR' && /不是文件夹/.test(err.message));
+});
+
+test('a folder directly under a drive root suggests Documents instead of an unwritable root target', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-export-root-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const root = path.parse(tmp).root;
+  const folderAtRoot = path.join(root, 'pd-root-deck-' + process.pid);
+  const docs = path.join(tmp, 'Documents');
+  const suggested = suggestedSinglePath(folderAtRoot, '月桂计划 · 内部发布会', docs);
+  assert.equal(isFilesystemRoot(root), true);
+  assert.equal(path.dirname(suggested), path.resolve(docs));
+  assert.equal(path.basename(suggested), '月桂计划 · 内部发布会.html');
+  assert.equal(isFilesystemRoot(path.dirname(suggested)), false);
+  // Without an explicit folder (e.g. non-Electron callers) fall back to the user's Documents folder.
+  const automatic = suggestedSinglePath(folderAtRoot, '报告');
+  assert.equal(automatic, path.join(os.homedir(), 'Documents', '报告.html'));
+  assert.notEqual(path.dirname(automatic), root);
+  // Folders under ordinary directories still get a sibling next to the source folder.
+  const nestedFolder = path.join(tmp, 'Decks', 'My Talk');
+  assert.equal(suggestedSinglePath(nestedFolder, 'My Talk', docs), path.join(tmp, 'Decks', 'My Talk.html'));
 });

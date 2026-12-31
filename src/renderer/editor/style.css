@@ -171,6 +171,51 @@ h3 {
   font-size: 12px;
   color: #9fd0ff;
 }
+.export-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 8, 14, 0.72);
+}
+.export-dialog-card {
+  width: min(680px, calc(100vw - 48px));
+  padding: 20px;
+  border: 1px solid #47546d;
+  border-radius: 10px;
+  background: #1b2433;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+}
+.export-dialog-card h3 {
+  margin-top: 0;
+}
+.export-dialog-card label {
+  display: block;
+  margin: 14px 0 6px;
+  color: #dbe7f7;
+}
+.export-dialog-card input {
+  width: 100%;
+}
+.export-dialog-card code {
+  color: #9fd0ff;
+}
+.export-dialog-error {
+  margin: 10px 0 0;
+  color: #ffb59e;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.export-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
 [hidden] {
   display: none !important;
 }

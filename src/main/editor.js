@@ -10,7 +10,7 @@ const { suggestedSinglePath, resolveSingleTarget, exportDeckFromEditor } = requi
 const settings = require('./settings');
 const i18n = require('../renderer/shared/i18n');
 function uiText(text) { return settings.get('language') === 'en' ? i18n.t(text) : text; }
-function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleStore }) {
+function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleStore, app }) {
   const owners = new Map();
   ipcMain.handle('pd:editDeck', async (e, folder) => {
     let project = null;
@@ -192,13 +192,12 @@ function registerEditor({ BrowserWindow, ipcMain, dialog, rendererDir, singleSto
         if (!win || win.isDestroyed()) throw Error('编辑器窗口不可用。');
         let target = args[1] ? String(args[1]) : '';
         if (!target) {
-          const picked = await dialog.showSaveDialog(win, {
-            title: uiText('打包为单 HTML'),
-            defaultPath: suggestedSinglePath(model.folder, model.deck.title),
-            filters: [{ name: uiText('PresenterDeck 单 HTML 网页演示'), extensions: ['html', 'htm'] }],
-          });
-          if (picked.canceled || !picked.filePath) return { canceled: true };
-          target = picked.filePath;
+          // The renderer asks for the destination with its own path prompt. Windows' native Save
+          // dialog refuses ordinary processes saving to a drive root even though Node can write there.
+          return {
+            needTarget: true,
+            suggestedPath: suggestedSinglePath(model.folder, model.deck.title, app.getPath('documents')),
+          };
         }
         // Validate first so a bad destination is rejected before source files are saved.
         target = resolveSingleTarget(model.folder, target);

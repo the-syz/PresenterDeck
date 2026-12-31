@@ -150,6 +150,22 @@
         </div>
       </aside>
     </main>
+    <div id="exportDialog" class="export-dialog" hidden>
+      <form id="exportForm" class="export-dialog-card" role="dialog" aria-modal="true" aria-labelledby="exportDialogTitle">
+        <h3 id="exportDialogTitle">打包为单 HTML</h3>
+        <p class="hint">
+          输入或粘贴要保存的完整路径，可保存到任意有写入权限的位置；普通文件夹及其不存在的子目录都可直接写入。
+          省略 <code>.html</code> 会自动补全；目标必须在源文件夹之外。盘符根目录（如 <code>F:\汇报.html</code>）受 Windows 权限限制，需要以管理员身份运行 PresenterDeck 才能写入。
+        </p>
+        <label for="exportPath">保存位置</label>
+        <input id="exportPath" type="text" spellcheck="false" autocomplete="off" />
+        <p id="exportError" class="export-dialog-error" role="alert" hidden></p>
+        <div class="export-dialog-actions">
+          <button type="button" id="exportCancel">取消</button>
+          <button type="submit" id="exportConfirm" class="primary">打包保存</button>
+        </div>
+      </form>
+    </div>
     <script src="/__pdeck/shared/i18n.js"></script>
     <script src="/__pdeck/shared/transitions.js"></script>
     <script src="app.js"></script>
