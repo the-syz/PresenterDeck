@@ -6,6 +6,7 @@
   "author": "Presenterdeck",
   "license": "MIT",
   "scripts": {
+    "postinstall": "install-electron",
     "start": "electron .",
     "dev": "electron . --dev",
     "test": "node --test test/*.test.js && node test/layout-modes.js",

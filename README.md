@@ -165,6 +165,7 @@ npm run test:packaged            # 对打包目录版做端到端自检
 npm run dist:portable            # 生成便携版单 exe：dist/PresenterDeck-<版本>-portable-x64.exe
 ```
 
+- `npm ci` 的 `postinstall` 会自动运行 `install-electron` 下载 Electron 运行时（首次需要联网）。如果下载中断，重新执行 `npm ci` 或 `npx install-electron`。
 - `test:app` / `test:packaged` 会使用独立用户数据目录（`.userdata-test-source` / `.userdata-test-packaged`），不会改动你的日常设置；报告写在对应目录的 `media/selftest-report.json`。
 - 正式发行只提供两种 Windows x64 版本：安装包和便携版单 exe，不再发布 zip 压缩包。便携版首次启动需要把运行文件解压到临时目录，因此会比安装版慢几秒。
 - 安装包使用 Inno Setup 6 编译：先运行 `npm run build:dir` 生成 `dist/win-unpacked`，再用 `/DPayloadDir=<该目录> /DOutputDir=dist\release` 调用 `packaging/inno/PresenterDeck.iss`，产物为 `dist/release/PresenterDeck-<版本>-Setup-x64.exe`。安装包按当前用户安装，支持覆盖升级并保留用户数据。

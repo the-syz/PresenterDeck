@@ -39,7 +39,7 @@ npm run examples:check
 npm start
 ```
 
-- `npm ci` 会安装 Electron 和 electron-builder 开发依赖。不要直接复制旧电脑的 `node_modules` 或 `dist`，它们没有纳入 Git。
+- `npm ci` 会通过根目录的 `postinstall`（`install-electron`）安装 Electron 运行时，同时安装 electron-builder 等开发依赖；首次下载需要联网。正常完成后 `node_modules/electron/dist/electron.exe` 应存在；若当时网络中断，可重新运行 `npm ci` 或 `npx install-electron`。不要直接复制旧电脑的 `node_modules` 或 `dist`，它们没有纳入 Git。
 - `npm start` 启动桌面应用；`npm run dev` 是开发入口。`npm run check:deck -- examples/product-launch` 可单独检查示例。
 - 修改 `examples/` 源稿后，运行 `npm run examples:build` 重新生成 `examples/single-html/`，再把源稿和生成产物一起提交；`npm test` 会校验两者一致。
 - 如果要在新电脑推送代码或标签，需要先在 Git 凭据管理器登录有该仓库写权限的 GitHub 账号；GitHub CLI `gh` 只用于方便地查 Release / 下载，不是基本开发必需。
