@@ -5,17 +5,21 @@
 ## 当前状态
 
 - **仓库**：<https://github.com/the-syz/PresenterDeck>（公开仓库，默认分支 `main`）。
-- **已发布的版本**：`v0.3.8`，标签指向提交 `f575346`：`fix(export): support standalone HTML at Windows drive roots (v0.3.8)`。
-- **官方 Release**：<https://github.com/the-syz/PresenterDeck/releases/tag/v0.3.8>，GitHub Actions 构建和发布成功，不是草稿或预发布版。
-- **最新正式产物**（均已在发布后下载并核对）：
+- **当前已发布版本**：`v0.3.9`，附注标签 `v0.3.9` 指向提交 `ade8c66`：`fix(editor): choose single-HTML export path in-app; release v0.3.9`。
+- **官方 Release**：<https://github.com/the-syz/PresenterDeck/releases/tag/v0.3.9>，GitHub Actions `Release`（run `53051377596`）构建和发布成功，不是草稿或预发布版，恰好三个资产。
+- **最新正式产物**（发布后通过 GitHub Release API 核对大小与 `sha256:` 摘要；skill zip 已实际下载并独立复算一致）：
 
   | 文件 | 字节数 | SHA-256 |
   | --- | ---: | --- |
-  | `PresenterDeck-0.3.8-Setup-x64.exe` | 114,187,373 | `14f45bbd8e6a26f9cab167fe6e1f52a2217a9a9d11cb0e0c5bd9d93aca4ce4d8` |
-  | `PresenterDeck-0.3.8-portable-x64.exe` | 112,399,766 | `c94be15e9e14a8d268cfbce8b21d1b4f7d0d1cf36e69a0780195b7b3c2bfe785` |
-  | `PresenterDeck-skill-html-deck-0.3.8.zip` | 16,828 | `3156a2545af91787711854ec369793218ec38e017b2d174b88667ae26df5eaf7` |
+  | `PresenterDeck-0.3.9-Setup-x64.exe` | 114,192,472 | `326adc35fc0214f21a2b870ea27a02fa6d1e49748759e316d4d2cc150f02bfa9` |
+  | `PresenterDeck-0.3.9-portable-x64.exe` | 112,405,740 | `86c83113d64e29fdabc481e99d0763c1485877f135155bd7876e445f099a1ffb` |
+  | `PresenterDeck-skill-html-deck-0.3.9.zip` | 16,828 | `ae644af764902b59c7a781e14b3255dcb55b08e2802380bea1b6620351ef48fe` |
 
-- **v0.3.8 的代码内容**：
+- **v0.3.9 的代码内容（编辑器单 HTML 导出）**：
+  - 文件夹演示在编辑器点击「打包为单 HTML…」后改用应用内路径输入框，不再调用会拦截盘符根目录的 Windows 原生另存为对话框；可输入任意有写入权限的完整路径，自动补全 `.html`，自动拒绝源文件夹内部目标；不存在的普通多级目录会自动创建。
+  - 默认目标仍是源文件夹旁的同名 `.html`；源文件夹直接位于盘符根目录时默认建议系统「文档」目录。权限不足（如非管理员写盘符根目录）时输入框保留并显示中文原因，可直接改路径重试；受保护位置需以管理员身份运行。
+  - 回归测试新增根目录回退场景，`npm test` **37/37 通过**，`npm run examples:check` 三套示例一致；Node 24 也实测通过。真实 Electron 编辑器通过 CDP 烟测：应用内弹框显示、权限失败保留重试、向不存在的多级中文目录成功导出 12 页 14 文件 67,889 字节且 SHA-256 与已提交 `product-launch.html` 一致。
+- **v0.3.8 历史内容**：
   - 修复 Windows 上从文件夹导出单 HTML 到盘符根目录（如 `H:\汇报.html`）时报 `EPERM: operation not permitted, mkdir 'H:\'`。`src/pack/container.js` 的 `ensureDir()` 先复用已存在目录，仅在缺失时创建；打包、覆盖写入和解包均使用它。
   - 正式发行包恢复附带 `html-deck` skill 压缩包；此前 v0.3.7 漏发了第三个资产。
   - 回归测试覆盖盘符根目录场景；发布前 `npm test` 为 **36/36 通过**，三套示例的打包检查通过。
@@ -62,10 +66,10 @@ npm start
 
 1. 在 `main` 上开发、测试并提交。
 2. 同步修改版本号：`package.json`、`package-lock.json`（两处）、`packaging/inno/PresenterDeck.iss` 的 `AppVersion` 和默认安装互斥量 `PresenterDeck.Setup.vXXX`，以及对应说明里的版本示例。
-3. 确认需要发布的示例、skill 和文档已提交且工作树干净。推送 `main`，然后新建并推送**新的**标签，例如下一版 `v0.3.9`，不要把已有标签强制移动到新提交。
+3. 确认需要发布的示例、skill 和文档已提交且工作树干净。推送 `main`，然后新建并推送**新的**标签，例如下一版 `v0.3.10`，不要把已有标签强制移动到新提交。
 4. `Release` 工作流会检查恰好三个发布资产，并创建/更新对应 GitHub Release。到 Actions 确认成功，再下载核对产物。
 
-注意：v0.3.8 标签之后可能还有只改交接文档的 `main` 提交，这不表示已有新功能发布。继续工作前先 `git pull --ff-only`，以实际日志和标签为准。
+注意：`v0.3.9` 标签之后可能还有只改交接文档的 `main` 提交，这不表示已有新功能发布。继续工作前先 `git pull --ff-only`，以实际日志和标签为准。
 
 本机此前没有可用的签名证书；正式安装包/便携版未签名，Windows SmartScreen 可能提示，需要用户选择“更多信息 → 仍要运行”。之前没有在隔离的普通本地目录直接运行打包后的目录版时，Inno/启动器曾出现异常；在 GitHub Actions 新构建并下载后安装的官方 0.3.8 已验证可安装、应用内打包代码可运行。以后变更打包方式时仍应在普通本地目录重新做安装/启动/卸载冒烟。
 
@@ -75,7 +79,7 @@ npm start
 - 历史归档和 README 部分文字可能残留旧发行方式（例如 zip、旧版本号），以当前 `package.json`、`.github/workflows/release.yml` 和实际 Release 为准；更新文档时请顺手修正。
 - `reveal.js` 文件夹目前只有识别入口，完整分页/备注同步尚未实现。
 - 本次验证覆盖了单元/示例测试、官方发布构建产物检查、官方安装包的安装与卸载、包内打包器导出到盘符根目录；没有在新的实体多显示器环境上复验 PPT/WPS、镜像切扩展等硬件路径。
-- 历史记录中桌面端到端自检曾有一个 **Blackout/Ink overlay** 断言失败，未在 v0.3.8 修复，也不能把 `npm test` 全绿当成真实桌面全部行为的证明。`npm run test:app` / `npm run test:packaged` 会启动独立 profile 的桌面自检；当前机器有单逻辑屏限制，真实多屏/镜像/Office 需真机验收。
+- 历史记录中桌面端到端自检曾有一个 **Blackout/Ink overlay** 断言失败，截至 v0.3.9 仍未修复，也不能把 `npm test` 全绿当成真实桌面全部行为的证明。`npm run test:app` / `npm run test:packaged` 会启动独立 profile 的桌面自检；当前机器有单逻辑屏限制，真实多屏/镜像/Office 需真机验收。
 - 打包/安装相关改动后，至少执行 `npm test`、`npm run examples:check`、`npm run build:dir`，并验证安装、启动、退出、卸载及用户数据保留。不要提交 `.userdata-test-*`、`dist/`、`node_modules/` 或用户稿件。
 
 ## 旧工作区清理前的核对
