@@ -151,6 +151,8 @@ my-talk/
 
 ## 开发与测试
 
+下一位开发者（或接手的 AI）请先阅读 [`docs/HANDOFF.md`](docs/HANDOFF.md)：其中记录了当前版本、克隆与验证命令、发行步骤和已知限制。
+
 ```powershell
 npm ci
 npm test                         # 单元测试：deck 加载/HTTP 服务、deck-kit 契约、快捷键、布局
